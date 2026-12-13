@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   DAFTER AI design tokens (docs/UI_UX_DESIGN.md §2)
+   Contrast ratios were measured: primary on ivory = 4.27 (large text only),
+   gold on ivory = 2.15 (decorative only -> use --accent-ink for text).
+------------------------------------------------------------------- */
+:root {
+  --brand: #124c40;
+  --primary: #168568;
+  --primary-hover: #12715a;
+  --primary-fg: #ffffff;
+  --mint: #e8f5ef;
+  --background: #f8f7f2;
+  --card: #ffffff;
+  --foreground: #182522;
+  --muted: #5b6b66;
+  --muted-bg: #f1efe7;
+  --border: #e3e1d8;
+  --accent: #c7a66b;
+  --accent-ink: #8a6d3b;
+  --accent-bg: #fff4dc;
+  --danger: #b4442f;
+  --danger-bg: #fdf0ec;
+  --warning: #9a6512;
+  --warning-bg: #fdf5e6;
+  --success: #12715a;
+  --success-bg: #e8f5ef;
+  --sidebar: #124c40;
+  --sidebar-fg: #d8ece4;
+  --ring: #168568;
+  --radius: 14px;
+}
+
+.dark {
+  --brand: #e8f5ef;
+  --primary: #3fbf95;
+  --primary-hover: #5ccca6;
+  --primary-fg: #0f1a18;
+  --mint: #16302a;
+  --background: #0f1a18;
+  --card: #15211e;
+  --foreground: #e8f5ef;
+  --muted: #9bb0a9;
+  --muted-bg: #1b2a26;
+  --border: #24352f;
+  --accent: #c7a66b;
+  --accent-ink: #d9be8a;
+  --accent-bg: #2a2418;
+  --danger: #e57a63;
+  --danger-bg: #2e1a16;
+  --warning: #e0a84a;
+  --warning-bg: #2b2213;
+  --success: #3fbf95;
+  --success-bg: #16302a;
+  --sidebar: #0b2620;
+  --sidebar-fg: #c9e2d8;
+  --ring: #3fbf95;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-mint: var(--mint);
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-bg: var(--muted-bg);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-bg: var(--accent-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-ring: var(--ring);
+  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-display: "Alexandria", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --animate-fade-up: fade-up 0.25s ease-out both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.35; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  ::selection { background: var(--mint); color: var(--foreground); }
+  .tabular { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}

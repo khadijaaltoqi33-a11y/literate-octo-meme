@@ -1,0 +1,120 @@
+"""Create FICTIONAL demonstration accounts. Every record created here is flagged is_demo=true, and demo
+emails use the reserved `demo.dafter.example` domain which public registration rejects, so demo data can
+never be confused with real users.
+
+Usage:  python -m app.demo.seed            (idempotent: existing demo accounts are left unchanged)
+Password for all demo accounts comes from DEMO_ACCOUNT_PASSWORD.
+"""
+
+import asyncio
+import sys
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from app.auth.schemas import DEMO_EMAIL_DOMAIN
+from app.businesses.schemas import FixedExpenseIn, OnboardingIn
+from app.businesses.service import create_business, list_businesses
+from app.core.config import get_settings
+from app.core.db import dispose_engine, get_sessionmaker
+from app.core.security import hash_password, password_problems
+from app.models import Organization, User
+
+ORGS = [
+    {"key": "fund", "name_ar": "صندوق التمويل التجريبي (جهة وهمية)", "name_en": "Demo Finance Fund (fictional)",
+     "type": "financier"},
+    {"key": "econ", "name_ar": "مرصد التنمية التجريبي (جهة وهمية)", "name_en": "Demo Development Observatory (fictional)",
+     "type": "economic_dev"},
+]
+
+OWNERS = [
+    {"email": "umsalem", "full_name": "أم سالم (حساب تجريبي)", "business": OnboardingIn(
+        name="حلويات أم سالم", category="sweets_bakery", wilayat="ibra",
+        products_description="حلوى عُمانية، كيك زعفران، لقيمات، خبز رخال",
+        recording_method="paper_notebook", has_fixed_expenses=True,
+        fixed_expenses=[FixedExpenseIn(label="غاز", monthly_amount="6.500"),
+                        FixedExpenseIn(label="إنترنت", monthly_amount="15")],
+        payment_methods=["cash", "bank_transfer", "credit"], aggregate_consent=True)},
+    {"email": "khalid", "full_name": "خالد (حساب تجريبي)", "business": OnboardingIn(
+        name="بقالة الخير", category="small_store", wilayat="al_mudhaibi",
+        products_description="مواد غذائية، مشروبات، منظفات", recording_method="excel", has_fixed_expenses=True,
+        fixed_expenses=[FixedExpenseIn(label="إيجار المحل", monthly_amount="180"),
+                        FixedExpenseIn(label="كهرباء", monthly_amount="42.750"),
+                        FixedExpenseIn(label="راتب عامل", monthly_amount="150")],
+        payment_methods=["cash", "credit"], aggregate_consent=True)},
+    {"email": "maryam", "full_name": "مريم (حساب تجريبي)", "business": OnboardingIn(
+        name="سعفيات مريم", category="handicrafts", wilayat="bidiyah",
+        products_description="سلال وحصائر من سعف النخيل، هدايا تراثية", recording_method="memory",
+        has_fixed_expenses=False, payment_methods=["cash", "bank_transfer"], aggregate_consent=False)},
+]
+
+STAFF = [
+    {"email": "financier", "full_name": "محلل تمويل (حساب تجريبي)", "role": "financier", "org": "fund"},
+    {"email": "analyst", "full_name": "محلل تنمية (حساب تجريبي)", "role": "econ_analyst", "org": "econ"},
+    {"email": "admin", "full_name": "مدير النظام (حساب تجريبي)", "role": "admin", "org": None},
+]
+
+
+def demo_email(local: str) -> str:
+    return f"{local}@{DEMO_EMAIL_DOMAIN}"
+
+
+async def seed() -> list[tuple[str, str, str]]:
+    s = get_settings()
+    if s.app_env == "production":
+        raise SystemExit("Refusing to seed demo data in production.")
+    if not s.demo_account_password:
+        raise SystemExit("DEMO_ACCOUNT_PASSWORD is not set.")
+    pw = s.demo_account_password.get_secret_value()
+    if password_problems(pw):
+        raise SystemExit("DEMO_ACCOUNT_PASSWORD is too weak (min 10 chars, not common).")
+    pw_hash = hash_password(pw)
+
+    # Users/organizations are not tenant data: created with the migrator role (organizations is read-only for the app).
+    mig = create_async_engine(s.dsn("migrator"))
+    created: list[tuple[str, str, str]] = []
+    async with async_sessionmaker(mig, expire_on_commit=False)() as db:
+        org_ids: dict[str, uuid.UUID] = {}
+        for o in ORGS:
+            q = select(Organization).where(Organization.name_en == o["name_en"])
+            existing = (await db.execute(q)).scalar_one_or_none()
+            if existing is None:
+                existing = Organization(name_ar=o["name_ar"], name_en=o["name_en"], type=o["type"], is_demo=True)
+                db.add(existing)
+                await db.flush()
+            org_ids[o["key"]] = existing.id
+        for u in OWNERS + STAFF:
+            email = demo_email(u["email"])
+            if (await db.execute(select(User).where(User.email == email))).scalar_one_or_none():
+                continue
+            db.add(User(email=email, full_name=u["full_name"], password_hash=pw_hash, role=u.get("role", "owner"),
+                        organization_id=org_ids.get(u.get("org") or ""), is_demo=True, locale="ar"))
+            created.append((email, u.get("role", "owner"), "created"))
+        await db.commit()
+    await mig.dispose()
+
+    # Businesses are tenant data: created through the normal service with the RLS-restricted app role.
+    async with get_sessionmaker()() as db:
+        for u in OWNERS:
+            user = (await db.execute(select(User).where(User.email == demo_email(u["email"])))).scalar_one()
+            if await list_businesses(db, user):
+                continue
+            await create_business(db, user, u["business"], request=None, is_demo=True)  # type: ignore[arg-type]
+            created.append((user.email or "", "business", u["business"].name))
+    await dispose_engine()
+    return created
+
+
+async def _amain() -> None:
+    created = await seed()
+    if not created:
+        print("Demo data already present; nothing to do.")
+    for row in created:
+        print("  +", " | ".join(row))
+    print(f"Demo accounts use the domain @{DEMO_EMAIL_DOMAIN} and the password from DEMO_ACCOUNT_PASSWORD.")
+
+
+if __name__ == "__main__":
+    asyncio.run(_amain())
+    sys.exit(0)

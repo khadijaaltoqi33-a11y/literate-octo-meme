@@ -1,0 +1,32 @@
+import {
+  Bot, Calculator, FileBarChart2, Landmark, LayoutDashboard, LineChart, Package, Receipt, Settings,
+  ShieldCheck, Users, Wallet, type LucideIcon,
+} from "lucide-react";
+
+export type ModuleKey =
+  | "dashboard" | "assistant" | "transactions" | "products" | "parties" | "cashflow" | "insights"
+  | "pricing" | "reports" | "passport" | "financing" | "settings";
+
+export type NavItem = {
+  key: ModuleKey; href: string; icon: LucideIcon; group: "main" | "finance" | "intelligence" | "account";
+  /** null = implemented and working now; otherwise the phase in which it will be built */
+  phase: number | null;
+};
+
+export const NAV: NavItem[] = [
+  { key: "dashboard", href: "/app", icon: LayoutDashboard, group: "main", phase: null },
+  { key: "assistant", href: "/app/assistant", icon: Bot, group: "main", phase: 3 },
+  { key: "transactions", href: "/app/transactions", icon: Receipt, group: "finance", phase: 2 },
+  { key: "products", href: "/app/products", icon: Package, group: "finance", phase: 2 },
+  { key: "parties", href: "/app/parties", icon: Users, group: "finance", phase: 2 },
+  { key: "cashflow", href: "/app/cashflow", icon: Wallet, group: "finance", phase: 4 },
+  { key: "insights", href: "/app/insights", icon: LineChart, group: "intelligence", phase: 4 },
+  { key: "pricing", href: "/app/pricing", icon: Calculator, group: "intelligence", phase: 4 },
+  { key: "reports", href: "/app/reports", icon: FileBarChart2, group: "intelligence", phase: 4 },
+  { key: "passport", href: "/app/passport", icon: ShieldCheck, group: "intelligence", phase: 5 },
+  { key: "financing", href: "/app/financing", icon: Landmark, group: "intelligence", phase: 4 },
+  { key: "settings", href: "/app/settings", icon: Settings, group: "account", phase: null },
+];
+
+export const MOBILE_NAV: ModuleKey[] = ["dashboard", "transactions", "assistant", "reports"];
+export const navByKey = (k: string) => NAV.find((n) => n.key === k);
