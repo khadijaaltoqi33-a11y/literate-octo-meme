@@ -15,6 +15,7 @@ import type { Card, TxnPreviewCard } from "@/lib/ai";
 import { cn } from "@/lib/utils";
 import { useA } from "@/messages/ai";
 import { useF } from "@/messages/finance";
+import { IntelCard } from "@/components/intel/cards";
 
 type Num = number;
 const n = (v: unknown) => Number(v ?? 0) as Num;
@@ -267,20 +268,22 @@ export function ResultCard({ card }: { card: Card }) {
         </Shell>
       );
     case "forecast":
-      return (
-        <Shell testId="card-forecast" title={a.cards.forecast} icon={<TrendingUp className="size-4" />}>
-          {c.status !== "ok" ? <p className="text-sm text-muted">{a.cards.insufficient}</p> : (
-            <>
-              <Row label={a.cards.cash}><Money baisa={n(c.cash_now_baisa)} /></Row>
-              <Row label={a.cards.avgIn}><Money baisa={n(c.avg_cash_in_baisa)} /></Row>
-              <Row label={a.cards.avgOut}><Money baisa={n(c.avg_cash_out_baisa)} /></Row>
-              <Row label={a.cards.projected} strong><Money baisa={n(c.projected_cash_baisa)} /></Row>
-              <Row label={a.cards.range}><Money baisa={n(c.low_baisa)} /> – <Money baisa={n(c.high_baisa)} /></Row>
-              <p className="mt-2 text-xs text-muted">{fmt(a.cards.basedOn, { n: c.months_used })}</p>
-            </>
-          )}
-        </Shell>
-      );
+      if (c.avg_cash_in_baisa !== undefined) { // Phase 3 card stored in older conversations
+        return (
+          <Shell testId="card-forecast" title={a.cards.forecast} icon={<TrendingUp className="size-4" />}>
+            <Row label={a.cards.cash}><Money baisa={n(c.cash_now_baisa)} /></Row>
+            <Row label={a.cards.projected} strong><Money baisa={n(c.projected_cash_baisa)} /></Row>
+            <Row label={a.cards.range}><Money baisa={n(c.low_baisa)} /> – <Money baisa={n(c.high_baisa)} /></Row>
+          </Shell>
+        );
+      }
+      return <IntelCard c={c} />;
+    case "status":
+    case "profit_drivers":
+    case "expense_reduction":
+    case "price_review":
+    case "liquidity":
+      return <IntelCard c={c} />;
     case "risks":
       return (
         <Shell testId="card-risks" title={a.cards.risks} icon={<ShieldAlert className="size-4" />}>

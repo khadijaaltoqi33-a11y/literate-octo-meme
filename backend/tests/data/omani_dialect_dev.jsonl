@@ -84,7 +84,7 @@
 {"id": "D084", "text": "كم رصيدي الحين", "expect": {"intent": "query_cash"}}
 {"id": "D085", "text": "طلع لي تقرير", "expect": {"intent": "report"}}
 {"id": "D086", "text": "ابغى تقرير الشهر الماضي", "expect": {"intent": "report", "period": "last_month"}}
-{"id": "D087", "text": "كيف وضع المشروع؟", "expect": {"intent": "trends"}}
+{"id": "D087", "text": "كيف وضع المشروع؟", "expect": {"intent": "business_status"}}
 {"id": "D088", "text": "كيف أدائي هالشهر", "expect": {"intent": "trends", "period": "month"}}
 {"id": "D089", "text": "توقع لي المبيعات الشهر الجاي", "expect": {"intent": "forecast"}}
 {"id": "D090", "text": "بيكفي الكاش للإيجار الشهر الجاي؟", "expect": {"intent": "forecast"}}

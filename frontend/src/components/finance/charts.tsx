@@ -11,10 +11,10 @@ import { useF } from "@/messages/finance";
 import { Growth } from "@/components/finance/ui";
 
 const omr = (b: number) => b / 1000;
-const compact = (v: number, locale: string) =>
+export const compact = (v: number, locale: string) =>
   new Intl.NumberFormat(locale === "ar" ? "ar-OM-u-nu-latn" : "en", { notation: "compact", maximumFractionDigits: 1 }).format(v);
 
-function monthLabel(ym: string, locale: string) {
+export function monthLabel(ym: string, locale: string) {
   const [y, m] = ym.split("-").map(Number);
   return new Intl.DateTimeFormat(locale === "ar" ? "ar-OM-u-nu-latn" : "en", { month: "short", timeZone: "UTC" })
     .format(new Date(Date.UTC(y, m - 1, 1))) + (m === 1 ? ` ${y}` : "");
@@ -25,7 +25,7 @@ function dayLabel(d: string, locale: string, bucket: "day" | "month") {
   return `${day}/${m}`;
 }
 
-function Legend({ items }: { items: { color: string; label: string }[] }) {
+export function Legend({ items }: { items: { color: string; label: string }[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-hidden>
       {items.map((i) => (
@@ -35,7 +35,7 @@ function Legend({ items }: { items: { color: string; label: string }[] }) {
   );
 }
 
-function TipBox({ title, rows }: { title: string; rows: { label: string; baisa: number; color?: string }[] }) {
+export function TipBox({ title, rows }: { title: string; rows: { label: string; baisa: number; color?: string }[] }) {
   return (
     <div className="rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-lg">
       <p className="mb-1 font-semibold">{title}</p>
@@ -49,7 +49,7 @@ function TipBox({ title, rows }: { title: string; rows: { label: string; baisa: 
   );
 }
 
-function ViewToggle({ table, setTable }: { table: boolean; setTable: (v: boolean) => void }) {
+export function ViewToggle({ table, setTable }: { table: boolean; setTable: (v: boolean) => void }) {
   const { f } = useF();
   return (
     <button type="button" onClick={() => setTable(!table)} className="text-xs text-primary underline-offset-4 hover:underline">

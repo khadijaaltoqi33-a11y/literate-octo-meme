@@ -16,9 +16,11 @@ from app.models.finance import (
     Transaction,
     TransactionItem,
 )
+from app.models.intel import JobRun, MonitorSettings, Notification, Recommendation
 from app.models.user import Organization, RefreshToken, User
 
 __all__ = ["Base", "User", "Organization", "RefreshToken", "Business", "BusinessProfile", "BusinessMember",
            "AuditLog", "ConsentRecord", "Account", "Category", "Product", "ProductAlias", "Party",
            "Transaction", "TransactionItem", "JournalEntry", "JournalLine", "OpenItem", "Payment", "PaymentAllocation",
-           "AIConversation", "AIMessage", "AIToolExecution", "AIPendingAction"]
+           "AIConversation", "AIMessage", "AIToolExecution", "AIPendingAction",
+           "Recommendation", "Notification", "MonitorSettings", "JobRun"]

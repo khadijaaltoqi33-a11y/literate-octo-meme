@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     ai_chat_rate_limit: str = "30/minute"
     ai_voice_rate_limit: str = "10/minute"
     ai_action_ttl_minutes: int = 15
+    scheduler_enabled: bool = False   # in-process scheduled analysis jobs (one runner via advisory lock)
 
     @field_validator("jwt_secret")
     @classmethod

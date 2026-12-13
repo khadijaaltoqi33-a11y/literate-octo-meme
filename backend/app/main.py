@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -21,13 +22,20 @@ from app.core.logging import configure_logging, log
 from app.core.ratelimit import limiter
 from app.finance.router import pricing_router
 from app.finance.router import router as finance_router
+from app.intel.router import router as intel_router
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     configure_logging()
     log.info("startup", env=get_settings().app_env)
+    task = None
+    if get_settings().scheduler_enabled:
+        from app.intel.jobs import scheduler_loop
+        task = asyncio.create_task(scheduler_loop())
     yield
+    if task:
+        task.cancel()
     await dispose_engine()
 
 
@@ -75,6 +83,7 @@ def create_app() -> FastAPI:
     app.include_router(pricing_router)
     app.include_router(ai_router)
     app.include_router(ai_status_router)
+    app.include_router(intel_router)
     app.include_router(portals.router)
     return app
 

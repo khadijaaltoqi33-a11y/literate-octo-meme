@@ -8,7 +8,9 @@ export function formatBaisa(baisa: number, locale: Locale = "ar"): string {
   const omr = Math.trunc(abs / 1000);
   const frac = String(abs % 1000).padStart(3, "0");
   const grouped = omr.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const num = `${neg ? "-" : ""}${grouped}.${frac}`;
+  // In Arabic, a left-to-right mark keeps the minus sign attached to the left of the digits under RTL layout
+  // (otherwise the bidi algorithm renders "-622.750" as "622.750-").
+  const num = `${neg ? (locale === "ar" ? "\u200E-" : "-") : ""}${grouped}.${frac}`;
   return locale === "ar" ? `${num} ر.ع` : `OMR ${num}`;
 }
 

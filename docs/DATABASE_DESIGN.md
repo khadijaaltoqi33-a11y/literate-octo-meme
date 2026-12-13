@@ -171,6 +171,32 @@ S = قبل الخصم، D = الخصم، T = الإجمالي، P = المدفو
 **system_settings**: `key`, `value_json`, `updated_by` — إعداد المزوّد والنموذج والحدود (بدون أسرار؛ الأسرار في متغيرات البيئة).
 **job_runs**: `id`, `job_name`, `started_at`, `finished_at`, `status`, `stats_json`.
 
+### 3.8 الذكاء المالي (المرحلة 4 — ترحيل `0004_intelligence`)
+**recommendations**:
+- الأعمدة: `id`, `business_id`, `code`, `kind`, `severity`, `subject_key`, `period_key`, `text JSONB` ({ar,en}{title,detected,why,action}), `evidence JSONB`, `impact JSONB NULL`, `confidence`, `confidence_reason`, `action JSONB`, `status` (`new`,`seen`,`done`,`dismissed`,`resolved`), `status_changed_at/by`, `feedback` (`useful`/`not_useful`), `feedback_reason`, `feedback_note`, `feedback_at`, `source` (`scheduled`/`manual`), `created_at`, `updated_at`.
+- قيد فريد `uq_recommendations_dedupe (business_id, code, subject_key, period_key)`.
+
+**notifications** (تحل محل التصميم المبدئي في 3.6):
+- الأعمدة: `id`, `business_id`, `user_id`, `recommendation_id NULL`, `type`, `severity`, `title JSONB`, `link`, `read_at`, `created_at`.
+- قيد فريد `uq_notifications_once (user_id, recommendation_id)`.
+
+**monitor_settings** (المفتاح `business_id`): `low_cash_baisa`, `expense_increase_pct`, `receivable_days`, `weekly_summary`, `monthly_report`, `notify_min_severity`, `last_run_at`.
+
+**job_runs** (عام، غير مرتبط بمستأجر):
+- الأعمدة: `id`, `job_name`, `run_key`, `status`, `started_at`, `finished_at`, `businesses`, `stats JSONB`, `error`.
+- قيد فريد `uq_job_runs_once (job_name, run_key)`.
+
+**الأمان:**
+- `FORCE ROW LEVEL SECURITY` على `recommendations` و`monitor_settings`: `business_id = app_business_id()`.
+- `notifications`:
+  - الإدراج يشترط المشروع فقط (حتى تنشئ المهمة إشعارات كل الأعضاء).
+  - القراءة والتعديل يشترطان المشروع **و** `user_id = app_user_id()`.
+- الدالة `app_job_business_ids()` من نوع `SECURITY DEFINER`:
+  - تعيد معرّفات المشاريع النشطة فقط، ولا تعيد أي بيانات مالية.
+  - يستخدمها المجدول ليفتح جلسة لكل مشروع بسياقه.
+  - صلاحية `EXECUTE` ممنوحة لـ `dafter_app` فقط.
+- الصلاحيات محددة بالأعمدة. الترحيل العكسي (downgrade) يزيل كل ذلك، ومُختبر.
+
 ### 3.7 المؤشرات المجمّعة
 **Materialized View `mv_econ_monthly`**: (`month`, `wilayat`, `sector`, `business_count`, `sales_baisa_sum`, `expense_baisa_sum`, `median_sales_baisa`) — فقط للمشاريع ذات `aggregate_consent = true`؛ يُحدّث ليلياً. الواجهة البرمجية تحجب أي صف `business_count < 5`، والقيم تُقرّب (لأقرب 10 ر.ع) للحد من الاستنتاج العكسي. البيانات التجريبية والحقيقية لا تُخلطان.
 

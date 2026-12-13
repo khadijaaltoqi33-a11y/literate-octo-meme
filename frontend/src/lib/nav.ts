@@ -19,12 +19,12 @@ export const NAV: NavItem[] = [
   { key: "transactions", href: "/app/transactions", icon: Receipt, group: "finance", phase: null },
   { key: "products", href: "/app/products", icon: Package, group: "finance", phase: null },
   { key: "parties", href: "/app/parties", icon: Users, group: "finance", phase: null },
-  { key: "cashflow", href: "/app/cashflow", icon: Wallet, group: "finance", phase: 4 },
-  { key: "insights", href: "/app/insights", icon: LineChart, group: "intelligence", phase: 4 },
+  { key: "cashflow", href: "/app/cashflow", icon: Wallet, group: "finance", phase: null },
+  { key: "insights", href: "/app/insights", icon: LineChart, group: "intelligence", phase: null },
   { key: "pricing", href: "/app/pricing", icon: Calculator, group: "intelligence", phase: null },
   { key: "reports", href: "/app/reports", icon: FileBarChart2, group: "intelligence", phase: null },
   { key: "passport", href: "/app/passport", icon: ShieldCheck, group: "intelligence", phase: 5 },
-  { key: "financing", href: "/app/financing", icon: Landmark, group: "intelligence", phase: 4 },
+  { key: "financing", href: "/app/financing", icon: Landmark, group: "intelligence", phase: 5 },
   { key: "settings", href: "/app/settings", icon: Settings, group: "account", phase: null },
 ];
 

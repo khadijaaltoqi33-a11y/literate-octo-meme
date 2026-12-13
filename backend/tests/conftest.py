@@ -45,7 +45,7 @@ async def app_engine():
 async def clean_db(migrator_engine):
     async with migrator_engine.begin() as c:
         await c.execute(text("TRUNCATE users, organizations, refresh_tokens, businesses, business_profiles, "
-                             "business_members, audit_logs, consent_records CASCADE"))
+                             "business_members, audit_logs, consent_records, job_runs CASCADE"))
     limiter.reset()
     yield
 

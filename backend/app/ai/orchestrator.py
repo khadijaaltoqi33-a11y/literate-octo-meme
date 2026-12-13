@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (bilingual reply templates)
 """Agent orchestrator.
 
 One user message -> at most a few registered tool calls -> one assistant reply with structured cards.
@@ -347,8 +348,9 @@ async def handle_message(ctx: Ctx, conv: AIConversation, text: str, *, channel: 
         if risks["items"]:
             hint = risks["items"][0]
         yield _step("risks", found=len(risks["items"]))
-    elif tool in ("detect_risks", "find_opportunities", "financing_readiness", "forecast_cash_flow"):
-        yield _step("risks", found=len(card.get("items", [])))  # the tool itself is the risk/opportunity scan
+    elif tool in ("detect_risks", "find_opportunities", "financing_readiness", "forecast_cash_flow", "liquidity_check",
+                  "business_status", "explain_profit_change", "expense_reduction", "price_review"):
+        yield _step("risks", found=_found(card))  # the tool itself is the risk/opportunity scan
     else:
         yield _step("risks", "skipped")
     _describe(r, card, ex)
@@ -552,6 +554,9 @@ def _query_plan(ex: Extraction) -> tuple[str, dict] | None:
         "trends": ("get_business_trends", p), "forecast": ("forecast_cash_flow", {}),
         "risks": ("detect_risks", p), "opportunities": ("find_opportunities", p),
         "financing": ("financing_readiness", {}),
+        "business_status": ("business_status", p), "profit_drivers": ("explain_profit_change", p),
+        "reduce_expenses": ("expense_reduction", {}), "liquidity": ("liquidity_check", {}),
+        "price_review": ("price_review", {"product": ex.product} if ex.product else {}),
         "selling_price": ("calculate_selling_price", {"product": ex.product}
                           | ({"unit_cost": str(ex.total)} if ex.total is not None else {})),
         "product_cost": ("calculate_product_cost", {"product": ex.product}),
@@ -655,6 +660,23 @@ _PERIOD_EN = {"today": "today", "yesterday": "yesterday", "week": "this week", "
               "all": "since the start"}
 
 
+def _found(card: dict) -> int:
+    k = card.get("kind")
+    if k == "status":
+        return len(card["alerts"])
+    if k == "liquidity":
+        return int(card["verdict"] in ("watch", "risk"))
+    if k == "profit_drivers":
+        return sum(1 for d in card["drivers"] if d["effect_baisa"] < 0)
+    if k == "expense_reduction":
+        return len(card.get("rising", []))
+    if k == "price_review":
+        return sum(1 for p in card.get("products", []) if p["verdict"] in ("below_cost", "below_target"))
+    if k == "forecast":
+        return int(card.get("shortfall") not in (None, "none"))
+    return len(card.get("items", []))
+
+
 def _describe(r: Reply, c: dict, ex: Extraction) -> None:  # noqa: C901 - one template per card kind
     k = c["kind"]
     per = (c.get("period") or {}).get("key") or ex.period or "month"
@@ -723,14 +745,104 @@ def _describe(r: Reply, c: dict, ex: Extraction) -> None:  # noqa: C901 - one te
         r.say(*d)
     elif k == "forecast":
         if c["status"] != "ok":
-            r.say("ما عندي بيانات كافية للتوقع (أحتاج شهرين مكتملين على الأقل).",
-                  "Not enough data to forecast (need at least two complete months).")
+            r.say(f"ما عندي بيانات كافية للتوقع: عندي {c['months_used']} شهر مكتمل وأحتاج {c.get('min_months', 3)} على الأقل.",
+                  f"Not enough data to forecast: {c['months_used']} complete month(s), need at least {c.get('min_months', 3)}.")
         else:
-            r.say(f"تقدير مبسّط: إذا استمر متوسط آخر {c['months_used']} أشهر، يكون النقد آخر الشهر الجاي تقريباً "
-                  f"{money(c['projected_cash_baisa'])} (بين {money(c['low_baisa'])} و{money(c['high_baisa'])}).",
-                  f"Simple estimate: if the last {c['months_used']} months' average holds, cash at the end of next "
-                  f"month ≈ {money_en(c['projected_cash_baisa'])} (range {money_en(c['low_baisa'])}–"
-                  f"{money_en(c['high_baisa'])}).")
+            r.say(f"تقدير إحصائي من آخر {c['months_used']} أشهر: النقد آخر {c['next_month']} تقريباً "
+                  f"{money(c['projected_cash_baisa'])} (نطاق تقريبي {money(c['low_baisa'])} – {money(c['high_baisa'])})."
+                  + (" تنبيه: قد يحصل نقص في السيولة خلال الأشهر الثلاثة القادمة." if c["shortfall"] != "none" else ""),
+                  f"Statistical estimate from the last {c['months_used']} months: cash at the end of {c['next_month']} ≈ "
+                  f"{money_en(c['projected_cash_baisa'])} (approx. range {money_en(c['low_baisa'])} – "
+                  f"{money_en(c['high_baisa'])})." + (" Warning: a cash shortfall is possible within 3 months."
+                                                      if c["shortfall"] != "none" else ""))
+    elif k == "status":
+        hs = c["health"]
+        r.say(f"وضع مشروعك {pa}: الإيراد {money(c['revenue_baisa'])} (كان {money(c['previous_revenue_baisa'])})، "
+              f"صافي الربح {money(c['net_profit_baisa'])} (كان {money(c['previous_net_profit_baisa'])})، "
+              f"والنقد {money(c['cash_balance_baisa'])}."
+              + (f" مؤشر صحة المشروع {hs['score']}/100." if hs["score"] is not None else
+                 " مؤشر صحة المشروع يحتاج بيانات أكثر.")
+              + (f" عندك {len(c['alerts'])} تنبيه مفتوح." if c["alerts"] else ""),
+              f"Your business {pe}: revenue {money_en(c['revenue_baisa'])} (was {money_en(c['previous_revenue_baisa'])}), "
+              f"net profit {money_en(c['net_profit_baisa'])} (was {money_en(c['previous_net_profit_baisa'])}), "
+              f"cash {money_en(c['cash_balance_baisa'])}."
+              + (f" Health indicator {hs['score']}/100." if hs["score"] is not None else " Health needs more data.")
+              + (f" {len(c['alerts'])} open alert(s)." if c["alerts"] else ""))
+    elif k == "profit_drivers":
+        v = c["verdict"]
+        neg = [d for d in c["drivers"] if d["effect_baisa"] < 0]
+        def dn(d: dict, ar: bool) -> str:
+            if d["code"] == "revenue":
+                return "انخفاض الإيراد" if ar else "lower revenue"
+            if d["code"] == "cogs":
+                return "ارتفاع تكلفة البضاعة" if ar else "higher cost of goods"
+            if d["code"] == "other_expenses":
+                return "مصاريف أخرى" if ar else "other expenses"
+            return (f"ارتفاع مصاريف {d['name_ar']}" if ar else f"higher {d['name_en']} expenses")
+        if v == "no_previous":
+            r.say("ما عندي فترة سابقة للمقارنة بعد.", "There is no previous period to compare with yet.")
+        elif v == "down":
+            top = neg[:2]
+            r.say(f"صافي الربح {pa} انخفض بـ {money(-c['change_baisa'])} (من {money(c['previous_net_profit_baisa'])} إلى "
+                  f"{money(c['net_profit_baisa'])}). أكبر الأسباب: "
+                  + "، ".join(f"{dn(d, True)} ({money(-d['effect_baisa'])})" for d in top) + ".",
+                  f"Net profit {pe} fell by {money_en(-c['change_baisa'])} (from {money_en(c['previous_net_profit_baisa'])} "
+                  f"to {money_en(c['net_profit_baisa'])}). Main causes: "
+                  + ", ".join(f"{dn(d, False)} ({money_en(-d['effect_baisa'])})" for d in top) + ".")
+        else:
+            r.say(f"الأرباح {pa} ما انخفضت: صافي الربح {money(c['net_profit_baisa'])} مقابل "
+                  f"{money(c['previous_net_profit_baisa'])} في الفترة المقابلة.",
+                  f"Profit {pe} did not fall: net profit {money_en(c['net_profit_baisa'])} vs "
+                  f"{money_en(c['previous_net_profit_baisa'])} in the comparable period.")
+    elif k == "expense_reduction":
+        if c["status"] != "ok":
+            r.say("ما عندي مصاريف مسجلة كافية في الأشهر المكتملة لأقترح تخفيضاً.",
+                  "Not enough recorded expenses in complete months to suggest savings.")
+        else:
+            sc = c["scenario"]
+            r.say(f"متوسط مصاريفك التشغيلية الشهرية {money(c['opex_monthly_avg_baisa'])} (آخر {c['months_used']} أشهر). "
+                  f"أكبر بند «{sc['name_ar']}»؛ لو خفضته 10٪ توفر حوالي {money(sc['monthly_saving_baisa'])} شهرياً."
+                  + (f" البنود الأسرع ارتفاعاً: {'، '.join(x['name_ar'] for x in c['rising'])}." if c["rising"] else ""),
+                  f"Average monthly operating expenses: {money_en(c['opex_monthly_avg_baisa'])} (last {c['months_used']} months). "
+                  f"Largest line: {sc['name_en']}; a 10% cut saves about {money_en(sc['monthly_saving_baisa'])} a month."
+                  + (f" Fastest rising: {', '.join(x['name_en'] for x in c['rising'])}." if c["rising"] else ""))
+    elif k == "price_review":
+        if c["status"] != "ok":
+            r.say("ما عندي منتجات في القائمة لأراجع أسعارها.", "No products in your catalog to review.")
+        else:
+            low = [x for x in c["products"] if x["verdict"] in ("below_cost", "below_target")]
+            nc = [x for x in c["products"] if x["verdict"] == "no_cost"]
+            if low:
+                x = low[0]
+                r.say((f"نعم، «{x['name']}» سعره {money(x['price_baisa'])} وهو أقل من تكلفته." if x["verdict"] == "below_cost" else
+                       f"«{x['name']}» هامشه {x['margin_pct']}٪ أقل من هدف {c['target_margin_pct']}٪؛ السعر الذي يحقق الهدف "
+                       f"{money(x['target_price_baisa'])}.")
+                      + " لن أغير أي سعر؛ القرار لك من حاسبة التسعير.",
+                      (f"Yes: '{x['name']}' sells at {money_en(x['price_baisa'])}, below its cost." if x["verdict"] == "below_cost" else
+                       f"'{x['name']}' has a {x['margin_pct']}% margin, below the {c['target_margin_pct']}% target; the target "
+                       f"price is {money_en(x['target_price_baisa'])}.") + " I won't change any price; you decide in the pricing calculator.")
+            elif nc and len(nc) == len(c["products"]):
+                r.say("أحتاج تكلفة الوحدة للمنتجات حتى أحكم على السعر.", "I need unit costs to judge the prices.")
+            else:
+                r.say(f"أسعارك الحالية تحقق هامش {c['target_margin_pct']}٪ أو أكثر حسب التكلفة المسجلة؛ لا يظهر داعٍ لرفعها الآن.",
+                      f"Your prices reach a {c['target_margin_pct']}% margin or more on recorded costs; no need to raise them now.")
+    elif k == "liquidity":
+        v = c["verdict"]
+        cov = c["cover_months"]
+        if v == "insufficient_data":
+            r.say(f"رصيدك النقدي {money(c['cash_balance_baisa'])}، لكن ما عندي أشهر مكتملة كافية لتوقع السيولة.",
+                  f"Cash balance {money_en(c['cash_balance_baisa'])}, but there are not enough complete months to forecast.")
+        else:
+            msg_ar = {"ok": "ما يظهر خطر سيولة قريب", "watch": "تحتاج متابعة", "risk": "يوجد خطر نقص في السيولة"}[v]
+            msg_en = {"ok": "no near-term liquidity risk", "watch": "worth watching", "risk": "a cash shortfall risk"}[v]
+            r.say(f"{msg_ar}: النقد {money(c['cash_balance_baisa'])}"
+                  + (f" يغطي حوالي {cov} شهر من المصاريف النقدية" if cov else "")
+                  + (f"، ونقص محتمل في {c['shortfall_month']}" if c["shortfall"] in ("likely", "possible") else "")
+                  + (f". ديون متأخرة لك: {money(c['overdue_receivables_baisa'])}" if c["overdue_receivables_baisa"] else "") + ".",
+                  f"{msg_en.capitalize()}: cash {money_en(c['cash_balance_baisa'])}"
+                  + (f" covers about {cov} month(s) of cash spending" if cov else "")
+                  + (f"; possible shortfall in {c['shortfall_month']}" if c["shortfall"] in ("likely", "possible") else "")
+                  + (f". Overdue receivables: {money_en(c['overdue_receivables_baisa'])}" if c["overdue_receivables_baisa"] else "") + ".")
     elif k == "risks":
         n = len(c["items"])
         r.say(f"فحصت سجلاتك ووجدت {n} نقطة تحتاج انتباه." if n else "ما لقيت مخاطر واضحة في سجلاتك حالياً.",

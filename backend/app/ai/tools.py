@@ -33,6 +33,7 @@ from app.finance import calc, catalog, reports
 from app.finance import transactions as svc
 from app.finance.deps import Ctx
 from app.finance.schemas import TxnIn
+from app.intel import insights
 from app.models import AIToolExecution, Category, Party, Transaction
 
 D = Decimal
@@ -404,7 +405,28 @@ async def t_trends(ctx: Ctx, a: PeriodIn) -> dict:
 
 
 async def t_forecast(ctx: Ctx, a: Strict) -> dict:  # noqa: ARG001
-    return agents.forecast_card(await dashboard_dict(ctx, "month"))
+    return await insights.cash_forecast_card(ctx)
+
+
+async def t_status(ctx: Ctx, a: PeriodIn) -> dict:
+    return await insights.business_status(ctx, await dashboard_dict(ctx, a.period))
+
+
+async def t_drivers(ctx: Ctx, a: PeriodIn) -> dict:
+    return await insights.profit_drivers(ctx, await dashboard_dict(ctx, a.period))
+
+
+async def t_reduce(ctx: Ctx, a: Strict) -> dict:  # noqa: ARG001
+    return await insights.expense_reduction(ctx)
+
+
+async def t_price_review(ctx: Ctx, a: ProductIn) -> dict:
+    p = await match_product(ctx, a.product) if a.product else None
+    return await insights.price_review(ctx, str(p["id"]) if p else None)
+
+
+async def t_liquidity(ctx: Ctx, a: Strict) -> dict:  # noqa: ARG001
+    return await insights.liquidity(ctx)
 
 
 async def t_risks(ctx: Ctx, a: PeriodIn) -> dict:
@@ -464,7 +486,12 @@ _TOOLS = [
     Tool("generate_financial_report", PeriodIn, t_report, ("owner",), "none", "report", "Period report + PDF link"),
     Tool("get_product_performance", PeriodIn, t_products, ALL, "none", "analysis", "Best sellers / most profitable"),
     Tool("get_business_trends", PeriodIn, t_trends, ALL, "none", "analysis", "Monthly trend"),
-    Tool("forecast_cash_flow", EmptyIn, t_forecast, ALL, "none", "forecast", "Next-month cash estimate"),
+    Tool("forecast_cash_flow", EmptyIn, t_forecast, ALL, "none", "forecast", "3-month cash projection (Phase 4 engine)"),
+    Tool("business_status", PeriodIn, t_status, ALL, "none", "analysis", "Period status + health + open alerts"),
+    Tool("explain_profit_change", PeriodIn, t_drivers, ALL, "none", "analysis", "Why profit changed (exact decomposition)"),
+    Tool("expense_reduction", EmptyIn, t_reduce, ALL, "none", "analysis", "Largest / rising expense lines"),
+    Tool("price_review", ProductIn, t_price_review, ALL, "none", "pricing", "Price vs cost and target margin (read-only)"),
+    Tool("liquidity_check", EmptyIn, t_liquidity, ALL, "none", "forecast", "Cash cover and shortfall risk"),
     Tool("detect_risks", PeriodIn, t_risks, ALL, "none", "risk", "Rule-based risk checks"),
     Tool("find_opportunities", PeriodIn, t_opportunities, ALL, "none", "opportunity", "Improvement ideas"),
     Tool("financing_readiness", EmptyIn, t_financing, ("owner",), "none", "financing", "Preliminary indicator"),

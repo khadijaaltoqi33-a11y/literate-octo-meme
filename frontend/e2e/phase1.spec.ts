@@ -101,7 +101,7 @@ test("register → conversational onboarding → dashboard → logout → login"
   expect(list[0].is_demo).toBe(false);
 
   // unfinished module is clearly a placeholder
-  await page.getByRole("link", { name: /التدفق النقدي/ }).first().click();
+  await page.getByRole("link", { name: /جاهزية التمويل/ }).first().click();
   await expect(page.getByTestId("module-placeholder")).toContainText("هذه الوحدة قيد التطوير");
 
   // logout

@@ -86,6 +86,18 @@ PERIOD_PHRASES = [  # longest first
     ("السنه", "year"), ("اليوم", "today"), ("امس", "yesterday"), ("البارحه", "yesterday"),
 ]
 QUERY_RULES: list[tuple[str, tuple[str, ...]]] = [
+    # Phase 4 insight questions (checked first: they contain generic words such as "الأرباح" or "المصاريف")
+    ("profit_drivers", ("ليش الارباح", "ليش الربح", "ليش ربحي", "ليش ارباحي", "ليش نزل الربح", "ليش قل الربح",
+                        "سبب انخفاض الربح", "سبب انخفاض الارباح", "سبب نزول الربح", "ليش خسرت", "لماذا انخفض الربح",
+                        "لماذا انخفضت الارباح", "ليش انخفض", "ليش انخفضت", "ليش نزلت الارباح", "ليش قلت الارباح")),
+    ("reduce_expenses", ("اقلل المصاريف", "اقلل مصاريفي", "اقلل المصروفات", "اقلل التكاليف", "اخفض المصاريف",
+                         "اخفف المصاريف", "تقليل المصاريف", "تخفيض المصاريف", "اقلل مصروفاتي", "اوفر", "توفير")),
+    ("price_review", ("ارفع سعر", "ارفع السعر", "ارفع الاسعار", "ارفع اسعاري", "ازيد سعر", "ازيد السعر",
+                      "زياده السعر", "رفع السعر", "سعري قليل", "سعري رخيص", "انزل السعر", "اخفض السعر", "اغير السعر")),
+    ("liquidity", ("مشكله في السيوله", "مشكله سيوله", "نقص في السيوله", "نقص السيوله", "ازمه سيوله", "وضع السيوله",
+                   "السيوله عندي", "عندي سيوله", "السيوله كيف", "كيف السيوله", "مشكله في الكاش", "مشكله نقد")),
+    ("business_status", ("وضع مشروعي", "وضع المشروع", "حال مشروعي", "حاله المشروع", "حاله مشروعي", "صحه المشروع",
+                         "صحه مشروعي", "مؤشر الصحه", "كيف مشروعي", "كيف المشروع")),
     ("report", ("تقرير", "تقارير", "كشف حساب", "ملخص شهري")),
     ("financing", ("تمويل", "قرض", "سلفه", "بنك التنميه", "رفد", "جاهزيه", "جاهزيتي")),
     ("forecast", ("يكفيني", "بيكفيني", "يكفي", "توقع", "توقعات", "الشهر الجاي", "الجاي", "المستقبل", "القادم",
@@ -349,11 +361,12 @@ def parse(text: str) -> Extraction:
             ex.intent = _query_intent(norm, toks)
             if ex.intent == "unknown" and greet:
                 ex.intent = "greeting"
-        if ex.intent.startswith("query_") or ex.intent in ("report", "trends", "forecast"):
+        if ex.intent.startswith("query_") or ex.intent in ("report", "trends", "forecast", "business_status",
+                                                            "profit_drivers"):
             ex.period = _period(norm)
         if ex.intent in ("query_receivables", "query_payables"):
             ex.party = _party_subject(light, toks)
-        if ex.intent in ("selling_price", "product_cost"):
+        if ex.intent in ("selling_price", "product_cost", "price_review"):
             ex.product, ex.product_norm = _product(light, toks, set(), set())
         ex.confidence = 0.8 if ex.intent != "unknown" else 0.0
         return ex

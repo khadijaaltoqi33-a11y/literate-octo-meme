@@ -149,6 +149,32 @@
 
 **رموز أخطاء المساعد**: 404 `conversation_not_found`, `action_not_found` · 409 `action_already_confirmed` (مع `transaction_id`), `action_cancelled`, `action_expired`, `action_changed` · 410 `action_expired` · 422 `invalid_amount`, `invalid_values`, `invalid_quantity`, `unsupported_audio`, `empty_audio`, `audio_too_large`, `empty_transcript` · 502 `stt_failed`, `stt_unreachable`, `tts_failed` · 503 `stt_not_configured`, `tts_not_configured` · 429 `rate_limited`.
 
+## الذكاء المالي (المرحلة 4) — البادئة `/api/v1/businesses/{business_id}/intel`
+كل المسارات عبر `business_ctx` (عضوية + RLS). كل الأرقام بالبيسة (أعداد صحيحة)، والنسب نصوص بخانة عشرية واحدة.
+
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/forecast?horizon=3\|6\|12` | توقع الإيرادات والمصاريف والداخل والخارج النقدي وصافي الربح ومسار الرصيد، مع `sufficiency` (`insufficient` <3 أشهر، `limited` 3–5، `adequate` 6–23، `seasonal` ≥24)، و`max_horizon` = min(12, n÷2)، و`evaluation` للاختبار الرجعي (`mae_baisa`, `rmse_baisa`, `wape_pct`, `naive_mae_baisa`, `skill_vs_naive_pct`, `selection_bias_note`)، و`candidates`، و`interval_basis`، و`points[{month,value,low,high}]` (نطاق 80٪). يضم أيضاً `cash{path[{month,balance,pessimistic,optimistic,inflow,outflow}], shortfall: none\|possible\|likely, shortfall_month, funding_need_baisa, funding_need_pessimistic_baisa}`، و`seasonality`، و`products` (الطلب بالكميات)، و`ml_evaluation{eligible,used:false}`، و`limitations[]`، و`history[]`، و`current_month` (جزئي). أي مدى خارج القائمة ⇒ 422 `invalid_horizon`. |
+| GET | `/health` | `status: ok\|insufficient`، و`reasons[]` (`need_3_complete_months`, `need_10_transactions`, `need_4_components`, `missing_*`)، و`score` (null عند النقص)، و`band` (`strong` ≥75، `fair` ≥50، `attention`)، و`components[{code,weight,available,score,inputs,reason}]`، و`strengths`، و`risks`، و`improvements`، و`history[]` (آخر 6 نهايات أشهر)، و`disclaimer: internal_indicator_not_credit_score`. |
+| GET | `/recommendations?status=active\|done\|dismissed\|resolved\|all&kind=&limit=` | مرتبة بالخطورة. كل عنصر: `code`, `kind` (risk/opportunity/anomaly/summary/report/info)، `severity` (info/warning/serious/critical)، `text{ar,en}{title,detected,why,action}`, `evidence`, `impact{amount_baisa,basis}\|null`, `confidence` + `confidence_reason`, `action{code,link}`, `status`, `feedback`. يضاف `counts` و`last_run_at`. |
+| POST | `/recommendations/{id}/status` | `{status: seen\|done\|dismissed\|new}`. يعلّم إشعارات المستخدم المرتبطة كمقروءة. 409 `recommendation_resolved` إن انتهت. مُدقَّق. **لا ينفّذ أي إجراء على المشروع.** |
+| POST | `/recommendations/{id}/feedback` | `{useful, reason?: wrong_data\|not_relevant\|already_known\|unclear\|other, note? ≤300}` |
+| POST | `/monitor/run` | تشغيل الكواشف الآن (نفس كود المهمة اليومية). يعيد `{created, updated, resolved, notified}`. حد 6/دقيقة، مُدقَّق. |
+| GET | `/feedback/summary` | عدد التقييمات لكل رمز |
+| GET/PUT | `/settings` | `{low_cash_baisa ≥0, expense_increase_pct 5–500, receivable_days 7–365, weekly_summary, monthly_report, notify_min_severity}` |
+| GET | `/notifications?limit=` | `{unread, items[{id,type,severity,title{ar,en},link,recommendation_id,read,created_at}]}`. إشعارات المستخدم الحالي فقط (RLS). |
+| POST | `/notifications/{id}/read` · `/notifications/read-all` | تعليم كمقروء |
+
+**الروابط** في التوصيات والإشعارات محصورة بالنمط `^/app(/[a-z]+)*(/uuid)?(?query)?$` على الخادم، وتُفحص مرة أخرى في الواجهة.
+
+**المهام المجدولة** (`app/intel/jobs.py`):
+- المهام: `daily_monitor`؛ و`weekly_summary` (الأحد، للأسبوع السابق الأحد–السبت)؛ و`monthly_health` (يوم 1، للشهر السابق).
+- كل مهمة تعمل مرة واحدة لكل `run_key` (قيد فريد في `job_runs`)، وكل مشروع في جلسة مستقلة. خطأ مشروع واحد لا يوقف البقية.
+- سطر الأوامر: `python -m app.intel.jobs daily|weekly|monthly|due [--date] [--force]`.
+- داخل الخادم عند `SCHEDULER_ENABLED=true`.
+
+**أدوات المساعد الجديدة** (كلها `side_effect: none`): `business_status`, `explain_profit_change`, `expense_reduction`, `price_review`, `liquidity_check`. و`forecast_cash_flow` صار يعيد بطاقة التوقع الجديدة. أنواع البطاقات الجديدة: `status`, `profit_drivers`, `expense_reduction`, `price_review`, `liquidity`.
+
 ## رموز الأخطاء المالية
 | الحالة | الرموز |
 |---|---|
