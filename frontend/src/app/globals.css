@@ -32,6 +32,10 @@
   --sidebar-fg: #d8ece4;
   --ring: #168568;
   --radius: 14px;
+  /* chart series (validated: CVD + contrast, see docs/UI_UX_DESIGN.md) */
+  --chart-in: #168568;
+  --chart-out: #b5782a;
+  --chart-grid: #ebe8df;
 }
 
 .dark {
@@ -58,9 +62,14 @@
   --sidebar: #0b2620;
   --sidebar-fg: #c9e2d8;
   --ring: #3fbf95;
+  --chart-in: #2ea37f;
+  --chart-out: #c98535;
+  --chart-grid: #22322d;
 }
 
 @theme inline {
+  --color-chart-in: var(--chart-in);
+  --color-chart-out: var(--chart-out);
   --color-brand: var(--brand);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);

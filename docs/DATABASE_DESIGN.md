@@ -26,21 +26,22 @@ erDiagram
     BUSINESSES ||--o{ PRODUCTS : ""
     PRODUCTS ||--o{ PRODUCT_ALIASES : ""
     BUSINESSES ||--o{ PARTIES : "عملاء/موردون"
-    BUSINESSES ||--o{ EXPENSE_CATEGORIES : ""
+    BUSINESSES ||--o{ CATEGORIES : "مصروفات/إيرادات"
 
     BUSINESSES ||--o{ TRANSACTIONS : ""
     TRANSACTIONS ||--o{ TRANSACTION_ITEMS : ""
     PRODUCTS ||--o{ TRANSACTION_ITEMS : ""
     PARTIES ||--o{ TRANSACTIONS : ""
-    EXPENSE_CATEGORIES ||--o{ TRANSACTIONS : ""
-    TRANSACTIONS ||--o| JOURNAL_ENTRIES : "يولّد"
+    CATEGORIES ||--o{ TRANSACTIONS : ""
+    TRANSACTIONS ||--|{ JOURNAL_ENTRIES : "أصلي + عكسي"
     JOURNAL_ENTRIES ||--|{ JOURNAL_LINES : ""
     ACCOUNTS ||--o{ JOURNAL_LINES : ""
     TRANSACTIONS ||--o| OPEN_ITEMS : "ذمة مدينة/دائنة"
     OPEN_ITEMS ||--o{ PAYMENT_ALLOCATIONS : ""
     PAYMENTS ||--o{ PAYMENT_ALLOCATIONS : ""
     TRANSACTIONS ||--o| PAYMENTS : "تحصيل/سداد"
-    TRANSACTIONS ||--o| TRANSACTIONS : "reverses"
+    TRANSACTIONS ||--o{ PAYMENT_ALLOCATIONS : "مصدر التخصيص"
+    TRANSACTIONS ||--o| TRANSACTIONS : "related / supersedes"
 
     BUSINESSES ||--o{ AI_CONVERSATIONS : ""
     AI_CONVERSATIONS ||--o{ AI_MESSAGES : ""
@@ -79,52 +80,68 @@ erDiagram
 
 **business_members**: `business_id`, `user_id`, `member_role` (`owner`,`member`) — PK مركّب.
 
-### 3.2 النظام المالي
-**accounts** (دليل حسابات مبسّط يُنشأ تلقائياً لكل مشروع): `id`, `business_id`, `code`, `name_ar`, `name_en`, `type` (`asset`,`liability`,`equity`,`revenue`,`expense`, `contra_revenue`)، `subtype` (`cash`,`bank`,`receivable`,`payable`,`sales`,`sales_returns`,`discounts`,`cogs`,`opex`,`other_income`,`owner_capital`,`owner_drawings`)، `is_system`.
-- UNIQUE(`business_id`, `code`).
+### 3.2 النظام المالي (منفَّذ في المرحلة 2 — ترحيل `0002_finance`)
+> هذا القسم يصف ما هو موجود فعلاً في قاعدة البيانات. كل المبالغ `BIGINT` بالبيسة (1 ر.ع = 1000 بيسة)، والكميات `NUMERIC(12,3)`. كل جدول فيه `business_id` وسياسة RLS، وكل علاقة داخل المشروع **مفتاح أجنبي مركّب** `(business_id, id)` يمنع ربط سجل من مشروع بسجل من مشروع آخر حتى لو أخطأ التطبيق.
 
-**products**: `id`, `business_id`, `name_ar`, `name_en`, `unit` (حبة، علبة، كيلو، طلب، ساعة…)، `price_baisa ≥ 0`, `unit_cost_baisa ≥ 0`, `stock_qty NUMERIC(12,3) NULL`, `is_active`, `deleted_at`.
-- UNIQUE(`business_id`, lower(`name_ar`)) WHERE `deleted_at IS NULL`.
+| الجدول | الغرض | أهم القيود |
+|---|---|---|
+| **accounts** | دليل حسابات مبسّط يُنشأ تلقائياً لكل مشروع (13 حساب نظام) | UNIQUE(`business_id`,`code`) و(`business_id`,`subtype`)؛ `type` ∈ asset/liability/equity/revenue/contra_revenue/expense |
+| **categories** | تصنيفات المصروفات والإيرادات الأخرى (14 تصنيف نظام + تصنيفات المستخدم) | `kind` ∈ expense/income؛ UNIQUE(`business_id`,`kind`,lower(`name_ar`)) للنشطة |
+| **products** | المنتجات والخدمات: السعر، تكلفة الوحدة، التصنيف، المخزون | `price_baisa ≥ 0`، `unit_cost_baisa ≥ 0`، `stock_qty ≥ 0`، الخدمة لا تتبع مخزوناً، المخزون مطلوب إذا فُعّل التتبع؛ UNIQUE(`business_id`,`name_normalized`) للنشطة؛ أرشفة بـ`archived_at` |
+| **product_aliases** | أسماء بديلة/لهجية للمنتج (للوكيل في المرحلة 3) | UNIQUE(`business_id`,`alias_normalized`) |
+| **parties** | العملاء والموردون (`customer`/`supplier`/`both`) | فهرس trigram على الاسم المطبَّع للبحث التقريبي؛ لا تُؤرشف وعليها رصيد مفتوح |
+| **transactions** | المستند الذي يراه المستخدم (11 نوعاً) | انظر أدناه |
+| **transaction_items** | بنود البيع/الشراء/المرتجع | `quantity > 0`؛ `unit_cost_baisa` = لقطة تكلفة الوحدة وقت البيع (مصدر تكلفة البضاعة المباعة) |
+| **journal_entries** | قيد يومية لكل معاملة مؤكدة (`original`) وقيد عكسي عند الإلغاء (`reversal`) | UNIQUE(`transaction_id`,`kind`) |
+| **journal_lines** | أسطر القيد (مدين/دائن) | جانب واحد فقط لكل سطر؛ **Trigger مؤجل يفرض توازن القيد**؛ إلحاق فقط |
+| **open_items** | الذمم: مدينة (`receivable`) لكل بيع/إيراد آجل، ودائنة (`payable`) لكل شراء/مصروف آجل | `0 ≤ outstanding ≤ original`؛ الحالة متسقة مع الرصيد (`settled` ⇔ 0) |
+| **payments** | دفعة عميل أو سداد مورد | `amount > 0`، الطريقة نقد أو تحويل |
+| **payment_allocations** | ربط الدفعة/المرتجع بالذمة التي سدّدها (FIFO افتراضياً أو تخصيص صريح) | `amount > 0`؛ `reversed_at` عند إلغاء المصدر |
 
-**product_cost_components**: `product_id`, `business_id`, `label`, `amount_baisa`, `kind` (`material`,`packaging`,`labor`,`overhead`).
-
-**product_aliases**: `business_id`, `product_id`, `alias_normalized` — UNIQUE(`business_id`,`alias_normalized`). يُستخدم في فهم اللهجة.
-
-**parties** (عملاء وموردون في جدول واحد): `id`, `business_id`, `kind` (`customer`,`supplier`,`both`)، `name`, `name_normalized`, `phone`, `notes`, `deleted_at`.
-
-**expense_categories**: `id`, `business_id`, `name_ar`, `name_en`, `account_id`, `is_system`.
-
-**transactions** (المستند التجاري الذي يراه المستخدم):
+#### transactions
 | العمود | ملاحظات |
 |---|---|
-| `id`, `business_id` | |
-| `type` | ENUM: `sale`,`purchase`,`expense`,`other_income`,`sale_return`,`purchase_return`,`customer_payment`,`supplier_payment`,`transfer`,`owner_contribution`,`owner_withdrawal` |
-| `status` | `confirmed`,`voided` (المقترحات غير المؤكدة لا تدخل هذا الجدول) |
-| `txn_date DATE` | |
-| `party_id FK NULL` | |
-| `expense_category_id FK NULL` | |
-| `subtotal_baisa`, `discount_baisa`, `vat_baisa`, `total_baisa` | CHECK `total = subtotal - discount + vat`، الكل ≥ 0 |
-| `paid_now_baisa` | المدفوع/المستلم فوراً — CHECK `0 ≤ paid_now ≤ total` |
-| `payment_method` | `cash`,`bank`,`card`,`mixed`,`none` |
-| `description`, `source` | `manual`,`agent_text`,`agent_voice`,`import`,`demo` |
-| `reverses_id FK NULL` | للإلغاء بقيد عكسي |
-| `idempotency_key` | UNIQUE(`business_id`,`idempotency_key`) |
-| `created_by`, `confirmed_via_action_id` | ربط بالمقترح الذي أكّده المستخدم |
+| `id`, `business_id`, `seq` | `seq` رقم متسلسل لكل مشروع (#123) يُسند تحت قفل صف على `businesses` |
+| `type` | `sale`, `purchase`, `expense`, `other_income`, `sale_return`, `purchase_return`, `customer_payment`, `supplier_payment`, `transfer`, `owner_contribution`, `owner_withdrawal` |
+| `status` | `confirmed` / `voided` — المقترحات غير المؤكدة لا تدخل الجدول أبداً |
+| `txn_date` | تاريخ مسقط (Asia/Muscat)؛ يُرفض ما بعد الغد |
+| `subtotal_baisa`, `discount_baisa`, `total_baisa` | CHECK `total = subtotal − discount` و`total > 0` و`discount ≤ subtotal` |
+| `paid_now_baisa` | المدفوع/المقبوض فوراً؛ CHECK `0 ≤ paid ≤ total`؛ الباقي = ذمة في `open_items` |
+| `payment_method`, `transfer_to` | `cash` / `bank_transfer` / `credit`؛ CHECK `(method = credit) ⇔ (paid = 0)` |
+| `party_id`, `category_id`, `description` | مفاتيح مركّبة |
+| `source` | `manual`, `import`, `demo`, `agent_text`, `agent_voice` (مصدر التسجيل) |
+| `idempotency_key`, `request_hash` | UNIQUE جزئي (`business_id`,`idempotency_key`)؛ إعادة نفس الطلب تُرجع الأصل، ونفس المفتاح بمحتوى مختلف = 409 |
+| `related_id` | المرتجع → البيع/الشراء الأصلي |
+| `supersedes_id` | التصحيح → المعاملة الملغاة التي حلّ محلها |
+| `confirmed_at`, `created_by`, `voided_at`, `voided_by`, `void_reason` | سجل التأكيد والإلغاء (`status = voided ⇔ voided_at IS NOT NULL`) |
 
-**transaction_items**: `id`, `transaction_id`, `business_id`, `product_id NULL`, `description`, `quantity NUMERIC(12,3) > 0`, `unit_price_baisa ≥ 0`, `discount_baisa ≥ 0`, `line_total_baisa`, `unit_cost_baisa` (لقطة التكلفة وقت البيع لحساب الهامش).
-- CHECK `line_total_baisa = round(quantity * unit_price_baisa) - discount_baisa` (يُتحقق في التطبيق بـ`Decimal` مع ROUND_HALF_UP ويُخزن النتيجة؛ قيد قاعدة البيانات يمنع السالب).
+**أين "المبيعات/المشتريات/المصروفات/الإيرادات الأخرى/المرتجعات/الدفعات/الذمم"؟** كلها أنواع في `transactions` + `open_items` + `payments` بدلاً من جداول متكررة: مصدر حقيقة واحد يمنع التناقض بين الأرقام.
 
-**journal_entries**: `id`, `business_id`, `transaction_id`, `entry_date`, `memo`.
-**journal_lines**: `id`, `entry_id`, `business_id`, `account_id`, `debit_baisa ≥ 0`, `credit_baisa ≥ 0`, CHECK (`debit = 0` XOR `credit = 0`)، `party_id NULL`.
-- **قيد التوازن**: Constraint Trigger مؤجل (`DEFERRABLE INITIALLY DEFERRED`) يتحقق أن `SUM(debit) = SUM(credit)` لكل `entry_id` عند الالتزام.
-- Trigger يمنع `UPDATE`/`DELETE` على `journal_lines`.
+#### قواعد الترحيل المحاسبي (`app/finance/posting.py`)
+S = قبل الخصم، D = الخصم، T = الإجمالي، P = المدفوع الآن، O = المتبقي، C = تكلفة البضاعة من لقطة البنود.
+| النوع | مدين | دائن |
+|---|---|---|
+| بيع | نقد/بنك P، ذمم عملاء O، خصومات مبيعات D، تكلفة البضاعة C | مبيعات S، مخزون C |
+| مرتجع بيع | مرتجعات مبيعات T، مخزون C (إذا أعيد للمخزون) | نقد/بنك P، ذمم عملاء O، تكلفة البضاعة C |
+| شراء | مخزون T | نقد/بنك P، ذمم موردين O |
+| مرتجع شراء | نقد/بنك P، ذمم موردين O | مخزون T |
+| مصروف | مصروفات تشغيلية T | نقد/بنك P، ذمم موردين O |
+| إيراد آخر | نقد/بنك P، ذمم عملاء O | إيرادات أخرى T |
+| تحصيل من عميل / سداد مورد | نقد/بنك ← ذمم عملاء / ذمم موردين ← نقد/بنك | |
+| تحويل | الحساب المحوَّل إليه | الحساب المحوَّل منه |
+| إيداع / سحب المالك | نقد/بنك / مسحوبات المالك | رأس مال المالك / نقد/بنك |
 
-**open_items** (الذمم المدينة والدائنة): `id`, `business_id`, `transaction_id UNIQUE`, `party_id`, `direction` (`receivable`,`payable`)، `original_baisa`, `outstanding_baisa` CHECK `0 ≤ outstanding ≤ original`، `due_date`, `status` (`open`,`partial`,`settled`,`written_off`).
+**الإلغاء**: لا يُحذف شيء. يُضاف قيد `reversal` بنفس تاريخ الأصل (فتختفي المعاملة من أرقام فترتها)، وتُلغى الذمة والتخصيصات ويُعاد المخزون. يُمنع إلغاء بيع عليه دفعات أو مرتجعات مطبّقة قبل إلغائها أولاً. **التصحيح** = إلغاء + معاملة جديدة بـ`supersedes_id` في معاملة قاعدة بيانات واحدة.
 
-**payments**: `id`, `business_id`, `transaction_id` (معاملة `customer_payment`/`supplier_payment`)، `party_id`, `amount_baisa > 0`, `method`.
-**payment_allocations**: `payment_id`, `open_item_id`, `business_id`, `amount_baisa > 0` — مجموع التخصيصات ≤ مبلغ الدفعة (يُفرض في الخدمة + اختبار).
-
-> **ملاحظة**: "Expenses" و"Receivables" و"Payables" المطلوبة في المهمة مُمثّلة كأنواع في `transactions` + `open_items` بدلاً من جداول منفصلة متكررة — مصدر حقيقة واحد يمنع التناقض.
+#### حماية على مستوى قاعدة البيانات (ليست في التطبيق فقط)
+| الآلية | الأثر |
+|---|---|
+| `journal_lines_balanced` (Constraint Trigger مؤجل) | يرفض أي قيد مجموع مدينه ≠ دائنه عند الالتزام |
+| `journal_entry_has_lines` | يرفض قيداً بلا أسطر |
+| `ledger_append_only` على `journal_entries`/`journal_lines` | يمنع UPDATE وDELETE (الحذف مسموح فقط لسكربت إعادة توليد البيانات التجريبية عبر `app.allow_purge` ودور الترحيل) |
+| `transactions_immutable_amounts` | يمنع تغيير المبالغ والنوع والتاريخ والطرف بعد الحفظ — التعديل المسموح للوصف والتصنيف فقط |
+| صلاحيات أعمدة لدور `dafter_app` | UPDATE على `transactions` محصور في أعمدة الحالة/الإلغاء/الوصف/التصنيف، وعلى `open_items` في الرصيد والحالة، وعلى `payment_allocations` في `reversed_at` |
+| RLS (`ENABLE` + `FORCE`) على الجداول الـ12 | سياسة `business_id = app_business_id()` |
 
 ### 3.3 الذكاء الاصطناعي
 **ai_conversations**: `id`, `business_id`, `user_id`, `title`, `channel` (`text`,`voice`), `created_at`.
@@ -160,10 +177,12 @@ erDiagram
 ## 4. الفهارس الرئيسية
 | الجدول | الفهرس |
 |---|---|
-| transactions | (`business_id`, `txn_date` DESC), (`business_id`, `type`, `txn_date`), (`business_id`, `party_id`) |
+| transactions | (`business_id`, `txn_date`), (`business_id`, `type`, `txn_date`), (`business_id`, `party_id`), (`business_id`, `category_id`), UNIQUE جزئي (`business_id`, `idempotency_key`), UNIQUE (`business_id`, `seq`) |
+| products | UNIQUE جزئي (`business_id`, `name_normalized`) للنشطة، (`business_id`, `category`) |
+| payment_allocations | (`open_item_id`), (`source_transaction_id`) |
 | transaction_items | (`business_id`, `product_id`) |
 | journal_lines | (`business_id`, `account_id`), (`entry_id`) |
-| open_items | (`business_id`, `direction`, `status`, `due_date`) |
+| open_items | (`business_id`, `direction`, `status`, `due_date`), (`business_id`, `party_id`) |
 | parties | (`business_id`, `name_normalized`) + `pg_trgm` GIN للبحث التقريبي في الأسماء |
 | product_aliases | (`business_id`, `alias_normalized`) + trigram |
 | ai_messages | (`conversation_id`, `created_at`) |

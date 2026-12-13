@@ -1,0 +1,134 @@
+# دَفْتَر AI — توثيق واجهة البرمجة (API)
+
+- المرجع التفاعلي الكامل (مولَّد من الكود، بكل المخططات): **`/api/docs`** (Swagger UI) و`/api/openapi.json`.
+- هذه الصفحة ملخص منظَّم لما هو منفَّذ فعلاً حتى المرحلة 2. القائمة مولَّدة من `app.openapi()` وليست مكتوبة من الذاكرة.
+
+## الاتفاقيات
+| الموضوع | القاعدة |
+|---|---|
+| المصادقة | كوكيز HttpOnly (`dafter_access` قصير العمر + `dafter_refresh` مُدوَّر). لا رموز في `localStorage`. |
+| CSRF | كل طلب يغيّر الحالة يرسل `X-CSRF-Token` مساوياً لكوكي `dafter_csrf` (يُجلب من `GET /api/v1/auth/csrf`) ويُفحص `Origin`. |
+| المبالغ في الطلب | **نصوص** بالريال العُماني حتى 3 خانات (`"12.500"`، وتُقبل الأرقام العربية `"١٢٫٥"`). الأرقام العشرية من نوع JSON float **تُرفض** (422). |
+| المبالغ في الاستجابة | أعداد صحيحة بالبيسة بحقول تنتهي بـ`_baisa` (`12500` = 12.500 ر.ع). النسب نصوص بخانة عشرية واحدة (`"55.1"`) أو `null` إذا لم تُعرَّف. |
+| الكميات | نصوص حتى 3 خانات عشرية (`"1.5"`). |
+| التواريخ | `YYYY-MM-DD` بتوقيت مسقط (UTC+4)؛ الأسبوع يبدأ الأحد. |
+| عزل المستأجرين | كل مسار تحت `/businesses/{business_id}` يتحقق من العضوية ثم يضبط سياق RLS. مشروع لا تملكه = **404** (لا نكشف وجوده). |
+| الأخطاء | `{"error": {"code", "message_ar", "message_en", "details"}}` — الواجهة تعرض الرسالة بلغة المستخدم. |
+| منع التكرار | `idempotency_key` (8–80 حرفاً) في إنشاء المعاملة: نفس المفتاح ونفس المحتوى ⇒ **200** `replayed: true` بدون إنشاء جديد؛ نفس المفتاح بمحتوى مختلف ⇒ **409** `idempotency_conflict`. معاملة مطابقة (النوع، التاريخ، المبلغ، الطرف) خلال دقيقتين ⇒ **409** `possible_duplicate` إلا إذا أرسلت `allow_duplicate: true` بعد تأكيد المستخدم. |
+
+## الصحة
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/health` | حيّ |
+| GET | `/health/ready` | القاعدة متاحة + نسخة الترحيل (`0002`) |
+
+## المصادقة والحساب (المرحلة 1)
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/api/v1/auth/csrf` | يضبط كوكي CSRF |
+| POST | `/api/v1/auth/register` | تسجيل (موافقة الشروط والخصوصية إلزامية) |
+| POST | `/api/v1/auth/login` | دخول (حد معدل + قفل بعد 5 محاولات) |
+| POST | `/api/v1/auth/refresh` | تدوير رمز التحديث |
+| POST | `/api/v1/auth/logout` | خروج وإلغاء الرمز |
+| GET | `/api/v1/auth/me` | المستخدم الحالي |
+| PATCH | `/api/v1/auth/me/locale` | تغيير اللغة |
+| GET | `/api/v1/auth/me/activity` | آخر نشاط الحساب |
+| GET | `/api/v1/portals/{owner,financier,economy,admin}/access` | تحقق الخادم من دور البوابة |
+
+## المشاريع (المرحلة 1)
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/api/v1/businesses` | مشاريعي |
+| POST | `/api/v1/businesses` | الإعداد (ينشئ المشروع؛ دليل الحسابات والتصنيفات تُنشأ عند أول استخدام مالي) |
+| GET | `/api/v1/businesses/{id}` | مشروع واحد |
+
+## النظام المالي (المرحلة 2) — البادئة `/api/v1/businesses/{business_id}`
+
+### التصنيفات
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/categories?kind=expense\|income` | تصنيفات النظام + تصنيفات المستخدم |
+| POST | `/categories` | `{kind, name_ar, name_en?}` — تصنيف جديد |
+
+### المنتجات والخدمات
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/products?include_archived=` | القائمة مع هامش الوحدة |
+| POST | `/products` | `{name, kind: product\|service, category?, unit, description, price, unit_cost, track_inventory, stock_qty?, aliases[]}` |
+| GET | `/products/categories` | تصنيفات المنتجات المستخدمة |
+| GET | `/products/{id}?period=&date_from=&date_to=` | التفاصيل + الربحية في الفترة + الربحية الكلية + سجل المبيعات |
+| PUT | `/products/{id}` | تعديل (لا يغيّر معاملات سابقة: تكلفة البيع محفوظة كلقطة في البند) |
+| POST | `/products/{id}/archive`, `/restore` | أرشفة/استعادة |
+| DELETE | `/products/{id}` | حذف نهائي **فقط** إذا لم يُستخدم في أي معاملة، وإلا 409 `product_in_use` (أرشِفه بدلاً من ذلك) |
+
+### العملاء والموردون والذمم
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/parties?kind=customer\|supplier` | مع الرصيد المستحق لك (`receivable_baisa`) وعليك (`payable_baisa`) |
+| POST | `/parties` | `{name, kind, phone?, notes?}` |
+| GET / PUT | `/parties/{id}` | قراءة/تعديل |
+| POST | `/parties/{id}/archive` | يُرفض إذا بقي رصيد مفتوح (409 `party_has_balance`) |
+| GET | `/open-items?direction=receivable\|payable&party_id=` | الديون المفتوحة مع عمرها بالأيام |
+
+### المعاملات
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/transactions` | بحث وتصفية: `q` (وصف/طرف/منتج/رقم)، `type` (قائمة مفصولة بفاصلة)، `status`، `date_from`، `date_to`، `category_id`، `party_id`، `product_id`، `payment_method`، `open_only`، `limit` (≤200)، `offset`. يُرجع أيضاً مجموع المؤكدة. |
+| POST | `/transactions` | إنشاء معاملة **مؤكدة** (201، أو 200 عند الإعادة) — انظر الحقول أدناه |
+| GET | `/transactions/{id}` | التفاصيل + البنود + التخصيصات + القيود (الأصلي والعكسي) + سجل التدقيق |
+| PATCH | `/transactions/{id}` | `{description?, category_id?}` فقط — المبالغ لا تُعدَّل أبداً (محمي بـTrigger في القاعدة) |
+| POST | `/transactions/{id}/void` | `{reason}` — إلغاء بقيد عكسي؛ يُرفض إن وُجدت دفعات/مرتجعات مطبَّقة (`has_payments`/`has_returns`) |
+| POST | `/transactions/{id}/correct` | `{reason, replacement: TxnIn}` — إلغاء + تسجيل النسخة المصححة مربوطة بـ`supersedes_id`، بشكل ذري |
+| GET | `/transactions/export?format=csv\|xlsx&lang=ar\|en` + مرشحات القائمة | CSV (UTF-8 BOM، حماية من حقن الصيغ) أو Excel (ورقة RTL، وسم البيانات التجريبية) |
+| GET | `/transactions/import/template` | قالب CSV |
+| POST | `/transactions/import/preview` | `multipart/form-data` (`file`، ≤1MB، ≤2000 صف) — **لا يحفظ شيئاً**؛ يُرجع كل صف مع أخطائه |
+| POST | `/transactions/import/commit` | `{confirm: true, transactions: [...]}` — كل شيء أو لا شيء؛ الصفوف المستوردة سابقاً تُتجاهل بمفتاح منع التكرار المشتق من محتوى الصف |
+
+**حقول إنشاء المعاملة (`TxnIn`)**
+| الحقل | ملاحظات |
+|---|---|
+| `type` | `sale`, `purchase`, `expense`, `other_income`, `sale_return`, `purchase_return`, `customer_payment`, `supplier_payment`, `transfer`, `owner_contribution`, `owner_withdrawal` |
+| `txn_date` | لا يتجاوز الغد بتوقيت مسقط |
+| `items[]` | للبيع/الشراء/المرتجعات: `{product_id?, description?, quantity, unit_price?}` (السعر الافتراضي من المنتج؛ إجمالي البند = round_half_up(الكمية × السعر)) |
+| `amount` | لباقي الأنواع |
+| `discount` | للبيع فقط |
+| `payment_method` | `cash` / `bank_transfer` / `credit` (آجل = مدفوع 0) |
+| `paid` | المدفوع الآن (افتراضياً كامل المبلغ)؛ الباقي يصبح ذمة ويتطلب طرفاً |
+| `party_id` أو `party_name` | الاسم الجديد يُنشئ الطرف تلقائياً |
+| `category_id` | للمصروف/الإيراد الآخر |
+| `transfer_to` | للتحويل |
+| `related_id`, `restock` | للمرتجع: المعاملة الأصلية، وإعادة الكمية للمخزون |
+| `allocations[]` | للدفعات: `{open_item_id, amount}`؛ بدونها يُخصَّص للأقدم أولاً (FIFO) |
+| `due_date`, `description` | اختياريان |
+| `idempotency_key`, `allow_duplicate` | انظر "منع التكرار" |
+
+### التقارير ولوحة المؤشرات
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/dashboard?period=today\|week\|month\|quarter\|year\|all\|custom&date_from=&date_to=` | الأرباح والخسائر للفترة والفترة السابقة المماثلة، المركز (نقد، بنك، ذمم، مخزون)، التدفق النقدي، النمو، آخر 12 شهراً، اتجاه الرصيد، الأكثر مبيعاً/ربحاً، أكبر فئات المصروفات، أعمار الديون، أكبر المدينين/الدائنين، جودة البيانات |
+| GET | `/reports/pdf?period=…&lang=ar\|en` | تقرير PDF من السجلات الفعلية (خط IBM Plex Sans Arabic مضمَّن) |
+| GET | `/ledger/check` | فحص سلامة: مجموع المدين = الدائن، لا قيود غير متوازنة، ذمم العملاء في الدفتر = مجموع الديون المفتوحة |
+
+**تعريفات المؤشرات** (كلها حساب حتمي بالبيسة في `app/finance/calc.py` و`reports.py` — لا ذكاء اصطناعي):
+- إجمالي المبيعات = مبيعات قبل الخصم. صافي المبيعات = الإجمالي − الخصومات − المرتجعات.
+- إجمالي الإيرادات = صافي المبيعات + الإيرادات الأخرى (**يشمل البيع الآجل غير المحصَّل**).
+- تكلفة البضاعة المباعة = من لقطة تكلفة الوحدة في بنود البيع (ناقص المرتجعات المعادة للمخزون). مجمل الربح = صافي المبيعات − تكلفة البضاعة.
+- المصروفات = المصروفات التشغيلية. صافي الربح = مجمل الربح + الإيرادات الأخرى − المصروفات. الهامش = صافي الربح ÷ الإيرادات.
+- الرصيد النقدي = الصندوق + البنك. النقد المستلم/المدفوع = حركة النقد والبنك فعلياً (بدون التحويلات الداخلية والمعاملات الملغاة) — **منفصل عن الإيراد وعن الذمم**.
+- النمو = (الحالي − السابق) ÷ السابق؛ `null` إذا كانت الفترة السابقة صفراً أو سالبة.
+
+### حاسبة التسعير
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| POST | `/api/v1/pricing/calculate` | `{raw_materials, packaging, labor, delivery, operating, overhead, quantity, margin_pct, price?, rounding_step?}` ⇒ إجمالي التكلفة، تكلفة الوحدة، سعر التعادل، السعر المقترح (سقف بالبيسة)، الربح للوحدة وللدفعة، الهامش، نسبة الإضافة، كمية التعادل، سيناريوهات 10–50%، ونتيجة `price` التجريبي إن أُرسل. لأصحاب المشاريع فقط. |
+
+> المتغيرة = المواد + التغليف + التوصيل؛ الثابتة = العمالة + التشغيل + الأخرى. كمية التعادل = ⌈الثابتة ÷ (السعر − المتغيرة للوحدة)⌉.
+> مثال: 20 علبة، مواد 12 + تغليف 4 + عمالة 6 + أخرى 2 = **24.000** ⇒ تكلفة العلبة **1.200**؛ بهامش 30% ⇒ **1.715** (ربح 0.515 للعلبة، 10.300 للدفعة).
+
+## رموز الأخطاء المالية
+| الحالة | الرموز |
+|---|---|
+| 404 | `business_not_found`, `transaction_not_found`, `product_not_found`, `party_not_found`, `category_not_found`, `open_item_not_found` |
+| 409 | `idempotency_conflict`, `possible_duplicate`, `already_voided`, `has_payments`, `has_returns`, `insufficient_stock`, `product_exists`, `product_in_use`, `alias_exists`, `category_exists`, `party_has_balance`, `kind_locked` |
+| 413 | `file_too_large` |
+| 422 | تحقق المدخلات: `paid_exceeds_total`, `credit_paid_mismatch`, `party_required_for_credit`, `payment_exceeds_balance`, `allocation_mismatch`, `allocation_exceeds_item`, `return_exceeds_original`, `return_needs_original`, `return_credit_exceeds_balance`, `discount_too_large`, `discount_not_allowed`, `future_date`, `date_too_old`, `transfer_invalid`, `category_not_allowed`, `product_archived`, `missing_columns`, `too_many_rows`, `bad_encoding`, `invalid_range`, `range_too_long`، وغيرها — كلها برسالة عربية وإنجليزية |

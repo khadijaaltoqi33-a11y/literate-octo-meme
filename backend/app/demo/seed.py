@@ -2,7 +2,8 @@
 emails use the reserved `demo.dafter.example` domain which public registration rejects, so demo data can
 never be confused with real users.
 
-Usage:  python -m app.demo.seed            (idempotent: existing demo accounts are left unchanged)
+Usage:  python -m app.demo.seed            (idempotent: existing demo accounts/data are left unchanged)
+        python -m app.demo.seed --reset    (deletes the financial records of DEMO businesses only, then regenerates)
 Password for all demo accounts comes from DEMO_ACCOUNT_PASSWORD.
 """
 
@@ -10,7 +11,7 @@ import asyncio
 import sys
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.auth.schemas import DEMO_EMAIL_DOMAIN
@@ -47,6 +48,23 @@ OWNERS = [
         name="سعفيات مريم", category="handicrafts", wilayat="bidiyah",
         products_description="سلال وحصائر من سعف النخيل، هدايا تراثية", recording_method="memory",
         has_fixed_expenses=False, payment_methods=["cash", "bank_transfer"], aggregate_consent=False)},
+    {"email": "hamad", "full_name": "حمد (حساب تجريبي)", "business": OnboardingIn(
+        name="مقهى استراحة القابل", category="cafe", wilayat="al_qabil",
+        products_description="قهوة عربية، كرك، شاي، سندويشات", recording_method="phone_notes", has_fixed_expenses=True,
+        fixed_expenses=[FixedExpenseIn(label="إيجار", monthly_amount="120"),
+                        FixedExpenseIn(label="كهرباء وماء", monthly_amount="35"),
+                        FixedExpenseIn(label="راتب عامل", monthly_amount="180")],
+        payment_methods=["cash", "bank_transfer"], aggregate_consent=True)},
+    {"email": "saeed", "full_name": "سعيد (حساب تجريبي)", "business": OnboardingIn(
+        name="منحل ومزرعة الوادي", category="agriculture", wilayat="wadi_bani_khalid",
+        products_description="عسل سدر، تمور، ليمون عماني", recording_method="whatsapp", has_fixed_expenses=True,
+        fixed_expenses=[FixedExpenseIn(label="كهرباء المضخة", monthly_amount="12")],
+        payment_methods=["cash", "bank_transfer", "credit"], aggregate_consent=True)},
+    {"email": "aisha", "full_name": "عائشة (حساب تجريبي)", "business": OnboardingIn(
+        name="عطور وبخور عائشة", category="perfume_incense", wilayat="dima_wa_attaiyin",
+        products_description="بخور، دهن عود، مخمريات، أطقم هدايا", recording_method="excel", has_fixed_expenses=True,
+        fixed_expenses=[FixedExpenseIn(label="إنترنت", monthly_amount="10")],
+        payment_methods=["cash", "bank_transfer", "credit"], aggregate_consent=True)},
 ]
 
 STAFF = [
@@ -58,6 +76,44 @@ STAFF = [
 
 def demo_email(local: str) -> str:
     return f"{local}@{DEMO_EMAIL_DOMAIN}"
+
+
+DEMO_TABLES = ["payment_allocations", "payments", "open_items", "journal_lines", "journal_entries", "transaction_items",
+               "transactions", "product_aliases", "products", "parties", "categories", "accounts"]
+
+
+async def purge_demo_finance() -> int:
+    """Delete financial records of is_demo businesses ONLY (maintenance role; ledger purge flag set locally)."""
+    eng = create_async_engine(get_settings().dsn("migrator"))
+    async with eng.begin() as c:
+        ids = (await c.execute(text("SELECT id FROM businesses WHERE is_demo"))).scalars().all()
+        if ids:
+            await c.execute(text("SELECT set_config('app.allow_purge', 'on', true)"))
+            for t in DEMO_TABLES:
+                await c.execute(text(f"DELETE FROM {t} WHERE business_id = ANY(:ids)"), {"ids": list(ids)})  # noqa: S608
+            await c.execute(text("DELETE FROM audit_logs WHERE business_id = ANY(:ids) AND target_type IN "
+                                 "('transaction','product','party','category')"), {"ids": list(ids)})
+    await eng.dispose()
+    return len(ids)
+
+
+async def seed_finance() -> list[tuple[str, str, str]]:
+    from app.demo.finance import generate
+    from app.finance.deps import open_business
+
+    out = []
+    async with get_sessionmaker()() as db:
+        for u in OWNERS:
+            user = (await db.execute(select(User).where(User.email == demo_email(u["email"])))).scalar_one()
+            for b in await list_businesses(db, user):
+                if not b.is_demo:
+                    continue
+                ctx = await open_business(db, user, b.id)
+                n = await generate(ctx, b.category)
+                if n:
+                    out.append((user.email or "", "transactions", f"{b.name}: {n}"))
+    await dispose_engine()
+    return out
 
 
 async def seed() -> list[tuple[str, str, str]]:
@@ -107,7 +163,12 @@ async def seed() -> list[tuple[str, str, str]]:
 
 
 async def _amain() -> None:
+    if "--reset" in sys.argv:
+        if get_settings().app_env == "production":
+            raise SystemExit("Refusing to reset demo data in production.")
+        print(f"Purged financial records of {await purge_demo_finance()} demo businesses.")
     created = await seed()
+    created += await seed_finance()
     if not created:
         print("Demo data already present; nothing to do.")
     for row in created:

@@ -17,6 +17,8 @@ from app.core.errors import install_error_handlers
 from app.core.http import CSRFMiddleware, RequestContextMiddleware
 from app.core.logging import configure_logging, log
 from app.core.ratelimit import limiter
+from app.finance.router import pricing_router
+from app.finance.router import router as finance_router
 
 
 @asynccontextmanager
@@ -67,6 +69,8 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(businesses_router)
+    app.include_router(finance_router)
+    app.include_router(pricing_router)
     app.include_router(portals.router)
     return app
 

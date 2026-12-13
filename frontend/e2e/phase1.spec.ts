@@ -87,7 +87,8 @@ test("register → conversational onboarding → dashboard → logout → login"
   await expect(summary).toContainText("العطور والبخور");
   await expect(summary).toContainText("وادي بني خالد");
   await expect(summary).toContainText("65.500 ر.ع");
-  await expect(page.getByTestId("kpi-placeholders")).toContainText("—");
+  // Phase 2: a brand-new business has no transactions yet, so the dashboard shows its empty state (no fake figures)
+  await expect(page.getByTestId("dashboard-empty")).toBeVisible();
   await shot(page, "05-dashboard-desktop-ar");
 
   // persisted server-side (read back through the API with this session)
@@ -100,7 +101,7 @@ test("register → conversational onboarding → dashboard → logout → login"
   expect(list[0].is_demo).toBe(false);
 
   // unfinished module is clearly a placeholder
-  await page.getByRole("link", { name: /المعاملات/ }).first().click();
+  await page.getByRole("link", { name: /التدفق النقدي/ }).first().click();
   await expect(page.getByTestId("module-placeholder")).toContainText("هذه الوحدة قيد التطوير");
 
   // logout

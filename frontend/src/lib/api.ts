@@ -82,3 +82,34 @@ export type Business = {
     payment_methods: string[]; aggregate_consent: boolean;
   };
 };
+
+/** Authenticated file download (CSV/Excel/PDF). Saves via a temporary object URL. */
+export async function apiDownload(path: string, fallbackName: string, retry = true): Promise<void> {
+  const res = await fetch(`/api/v1${path}`, { credentials: "same-origin" });
+  if (res.status === 401 && retry && (await refreshSession())) return apiDownload(path, fallbackName, false);
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new ApiError(res.status, data?.error ?? { code: "download_failed", message_ar: "تعذّر تنزيل الملف", message_en: "Download failed" });
+  }
+  const blob = await res.blob();
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Multipart upload with CSRF header. */
+export async function apiUpload<T>(path: string, file: File, retry = true): Promise<T> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch(`/api/v1${path}`, {
+    method: "POST", body: fd, credentials: "same-origin", headers: { "x-csrf-token": await ensureCsrf() },
+  });
+  if (res.status === 401 && retry && (await refreshSession())) return apiUpload<T>(path, file, false);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? { code: "upload_failed", message_ar: "تعذّر رفع الملف", message_en: "Upload failed" });
+  return data as T;
+}
