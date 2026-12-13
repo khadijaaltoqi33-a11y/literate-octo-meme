@@ -39,6 +39,32 @@ class Settings(BaseSettings):
 
     demo_account_password: SecretStr | None = None
 
+    # ---- AI (Phase 3). Nothing is enabled by default: with no provider configured the assistant runs in the
+    # deterministic "rules" mode and says so. Keys are read from the environment only, never from code.
+    llm_provider: Literal["auto", "ollama", "gemini", "openai", "rules"] = "auto"
+    llm_provider_order: str = "ollama,gemini,openai"
+    llm_timeout_s: float = 15.0
+    ollama_base_url: str | None = None
+    ollama_model: str = "qwen2.5:7b-instruct"
+    openai_api_key: SecretStr | None = None
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = "gpt-4o-mini"
+    gemini_api_key: SecretStr | None = None
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    gemini_model: str = "gemini-1.5-flash"
+    # speech-to-text: none | openai | openai_compatible (e.g. a local faster-whisper server) | gemini
+    stt_provider: Literal["none", "openai", "openai_compatible", "gemini"] = "none"
+    stt_base_url: str | None = None
+    stt_model: str = "whisper-1"
+    stt_api_key: SecretStr | None = None
+    # text-to-speech: browser (Web Speech API in the user's browser) | openai
+    tts_provider: Literal["browser", "openai"] = "browser"
+    tts_model: str = "tts-1"
+    tts_voice: str = "alloy"
+    ai_chat_rate_limit: str = "30/minute"
+    ai_voice_rate_limit: str = "10/minute"
+    ai_action_ttl_minutes: int = 15
+
     @field_validator("jwt_secret")
     @classmethod
     def _strong_secret(cls, v: SecretStr) -> SecretStr:

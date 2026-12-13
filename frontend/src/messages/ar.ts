@@ -63,7 +63,7 @@ const ar = {
     financeTitle: "النظرة المالية", financeNote: "تظهر الأرقام بعد تفعيل تسجيل المعاملات في المرحلة 2 — لا نعرض أرقاماً وهمية.",
     kpi: { sales: "المبيعات المسجلة", cash: "النقد المستلم", receivables: "ذمم على العملاء", profit: "صافي الربح" },
     quickTitle: "إجراءات سريعة", quick: { sale: "سجّل بيع", expense: "سجّل مصروف", product: "أضف منتج", report: "تقرير الشهر" },
-    assistantTitle: "المساعد الذكي", assistantSub: "قريباً تقول: «بعت اليوم ٥ علب حلوى بريالين» ودفتر يسجّلها بعد تأكيدك.",
+    assistantTitle: "المساعد الذكي", assistantSub: "قل أو اكتب: «بعت اليوم ٥ علب حلوى بريالين» ودفتر يجهّزها لك، ولا يحفظها إلا بعد تأكيدك.",
     assistantPlaceholder: "اكتب أو تكلم مع دفتر…", modulesTitle: "وحدات دفتر",
   },
   onboarding: {

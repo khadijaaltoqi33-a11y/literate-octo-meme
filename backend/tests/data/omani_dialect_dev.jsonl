@@ -1,0 +1,104 @@
+{"id": "D001", "text": "بعت خمس علب حلوى العلبة بأربعة ريالات", "expect": {"intent": "record_sale", "product": "حلوى", "quantity": "5", "unit_price": "4.000", "total": "20.000"}}
+{"id": "D002", "text": "اليوم بعت سبع علب لقيمات كل علبة بريالين", "expect": {"intent": "record_sale", "product": "لقيمات", "quantity": "7", "unit_price": "2.000", "total": "14.000", "date": "today"}}
+{"id": "D003", "text": "بعت عشرين حبة سمبوسة الحبة بمية بيسة", "expect": {"intent": "record_sale", "quantity": "20", "unit_price": "0.100", "total": "2.000"}}
+{"id": "D004", "text": "بعت كيكة شوكولاتة بخمسة ريالات", "expect": {"intent": "record_sale", "product": "كيكة شوكولاتة", "quantity": "1", "total": "5.000"}}
+{"id": "D005", "text": "بعت تولة دهن عود باثنعش ريال", "expect": {"intent": "record_sale", "quantity": "1", "total": "12.000"}}
+{"id": "D006", "text": "بعت ٣ كيلو تمر الكيلو بريال ونص", "expect": {"intent": "record_sale", "product": "تمر", "quantity": "3", "unit_price": "1.500", "total": "4.500"}}
+{"id": "D007", "text": "بعت ١٢ علبة بخور بـ ٤٨ ريال", "expect": {"intent": "record_sale", "quantity": "12", "total": "48.000", "unit_price": "4.000"}}
+{"id": "D008", "text": "بعت بريال ونص", "expect": {"intent": "record_sale", "total": "1.500"}}
+{"id": "D009", "text": "بعت بخمس مية بيسة", "expect": {"intent": "record_sale", "total": "0.500"}}
+{"id": "D010", "text": "بعت بثلاثة ريالات وربع", "expect": {"intent": "record_sale", "total": "3.250"}}
+{"id": "D011", "text": "بعت بتسعة ريالات الا ربع", "expect": {"intent": "record_sale", "total": "8.750"}}
+{"id": "D012", "text": "بعت بعشرين ريال ونص", "expect": {"intent": "record_sale", "total": "20.500"}}
+{"id": "D013", "text": "بعت بمية وعشرين ريال", "expect": {"intent": "record_sale", "total": "120.000"}}
+{"id": "D014", "text": "بعت بثلاث مية ريال", "expect": {"intent": "record_sale", "total": "300.000"}}
+{"id": "D015", "text": "بعت لأم محمد بعشرين ريال وما دفعت للحين", "expect": {"intent": "record_sale", "total": "20.000", "paid": "0.000", "party": "أم محمد", "method": "credit"}}
+{"id": "D016", "text": "بعت لأبو سالم بثمانية ريالات على الحساب", "expect": {"intent": "record_sale", "total": "8.000", "paid": "0.000", "party": "أبو سالم"}}
+{"id": "D017", "text": "بعت لمحل النور بأربعين ريال بالدين", "expect": {"intent": "record_sale", "total": "40.000", "paid": "0.000", "party": "محل النور"}}
+{"id": "D018", "text": "بعت لمدرسة إبراء ٣٠ علبة بتسعين ريال دفعوا خمسين والباقي بعدين", "expect": {"intent": "record_sale", "quantity": "30", "total": "90.000", "paid": "50.000", "outstanding": "40.000", "party": "مدرسة إبراء"}}
+{"id": "D019", "text": "بعت لأم علي بخمسطعش ريال ودفعت سبعة", "expect": {"intent": "record_sale", "total": "15.000", "paid": "7.000", "outstanding": "8.000", "party": "أم علي"}}
+{"id": "D020", "text": "بعت لأم علي بعشرة ريالات دفعت جزء من المبلغ", "expect": {"intent": "record_sale", "total": "10.000", "party": "أم علي", "missing": ["paid"]}}
+{"id": "D021", "text": "بعت بعشرين ريال والزبون دفع خمسة والباقي عليه", "expect": {"intent": "record_sale", "total": "20.000", "paid": "5.000", "outstanding": "15.000", "missing": ["party"]}}
+{"id": "D022", "text": "بعت بستة ريالات والزبونة ما دفعت للحين", "expect": {"intent": "record_sale", "total": "6.000", "paid": "0.000", "missing": ["party"]}}
+{"id": "D023", "text": "بعت ب ٢٠ ريال تحويل", "expect": {"intent": "record_sale", "total": "20.000", "method": "bank_transfer"}}
+{"id": "D024", "text": "بعت بعشرة ريال كاش", "expect": {"intent": "record_sale", "total": "10.000", "method": "cash"}}
+{"id": "D025", "text": "بعت ٤ صحون مكبوس بعشرين ريال وحولولي المبلغ", "expect": {"intent": "record_sale", "quantity": "4", "total": "20.000", "method": "bank_transfer"}}
+{"id": "D026", "text": "بعت ٥ علب وخصمت ريال، العلبة بثلاثة", "expect": {"intent": "record_sale", "quantity": "5", "unit_price": "3.000", "discount": "1.000", "total": "14.000"}}
+{"id": "D027", "text": "امس بعت كيكتين بعشرة ريال", "expect": {"intent": "record_sale", "quantity": "2", "total": "10.000", "date": "yesterday"}}
+{"id": "D028", "text": "البارحة بعت ثلاث شيلات بخمسة واربعين ريال", "expect": {"intent": "record_sale", "quantity": "3", "total": "45.000", "date": "yesterday"}}
+{"id": "D029", "text": "سجل بيع ٢ علبة حلوى ب ٦ ريال", "expect": {"intent": "record_sale", "quantity": "2", "total": "6.000"}}
+{"id": "D030", "text": "شريت طحين بأربعة ريالات", "expect": {"intent": "record_purchase", "category": "raw_materials", "total": "4.000"}}
+{"id": "D031", "text": "خذيت سكر وزيت وبيض بستة ريالات ونص", "expect": {"intent": "record_purchase", "category": "raw_materials", "total": "6.500"}}
+{"id": "D032", "text": "اشتريت زعفران بعشرين ريال", "expect": {"intent": "record_purchase", "category": "raw_materials", "total": "20.000"}}
+{"id": "D033", "text": "خذيت بضاعة بخمسين ريال", "expect": {"intent": "record_purchase", "category": "goods", "total": "50.000"}}
+{"id": "D034", "text": "خذيت بضاعة من محل الأمانة بثلاثين ريال بالدين", "expect": {"intent": "record_purchase", "total": "30.000", "paid": "0.000", "party": "محل الأمانة"}}
+{"id": "D035", "text": "شريت قماش بخمسة وعشرين ريال ودفعت عشرة", "expect": {"intent": "record_purchase", "total": "25.000", "paid": "10.000", "outstanding": "15.000", "missing": ["party"]}}
+{"id": "D036", "text": "خذيت خوص بريالين", "expect": {"intent": "record_purchase", "category": "raw_materials", "total": "2.000"}}
+{"id": "D037", "text": "اشتريت دهن عود بمية ريال تحويل", "expect": {"intent": "record_purchase", "total": "100.000", "method": "bank_transfer"}}
+{"id": "D038", "text": "دفعت للتوصيل ريال", "expect": {"intent": "record_expense", "category": "transport", "total": "1.000"}}
+{"id": "D039", "text": "دفعت ٣ ريال توصيل", "expect": {"intent": "record_expense", "category": "transport", "total": "3.000"}}
+{"id": "D040", "text": "صرفت خمسة ريالات بنزين", "expect": {"intent": "record_expense", "category": "transport", "total": "5.000"}}
+{"id": "D041", "text": "دفعت الإيجار مية وعشرين ريال", "expect": {"intent": "record_expense", "category": "rent", "total": "120.000"}}
+{"id": "D042", "text": "دفعت إيجار الشهر ٨٠ ريال تحويل", "expect": {"intent": "record_expense", "category": "rent", "total": "80.000", "method": "bank_transfer"}}
+{"id": "D043", "text": "دفعت فاتورة الماي سبعة ريالات", "expect": {"intent": "record_expense", "category": "utilities", "total": "7.000"}}
+{"id": "D044", "text": "دفعت الكهرباء خمسطعش ريال", "expect": {"intent": "record_expense", "category": "utilities", "total": "15.000"}}
+{"id": "D045", "text": "دفعت رصيد للتلفون ريالين", "expect": {"intent": "record_expense", "category": "telecom", "total": "2.000"}}
+{"id": "D046", "text": "دفعت الانترنت ٢٠ ريال", "expect": {"intent": "record_expense", "category": "telecom", "total": "20.000"}}
+{"id": "D047", "text": "شريت أكياس تغليف بريال", "expect": {"intent": "record_expense", "category": "packaging", "total": "1.000"}}
+{"id": "D048", "text": "دفعت إعلان سناب خمسة عشر ريال", "expect": {"intent": "record_expense", "category": "marketing", "total": "15.000"}}
+{"id": "D049", "text": "دفعت للعاملة راتبها ٧٠ ريال", "expect": {"intent": "record_expense", "category": "wages", "total": "70.000"}}
+{"id": "D050", "text": "دفعت تصليح الثلاجة عشرة ريالات", "expect": {"intent": "record_expense", "category": "maintenance", "total": "10.000"}}
+{"id": "D051", "text": "دفعت رسوم البلدية خمسة وعشرين ريال", "expect": {"intent": "record_expense", "category": "fees", "total": "25.000"}}
+{"id": "D052", "text": "دفعت ٤ ريال", "expect": {"intent": "record_expense", "total": "4.000"}}
+{"id": "D053", "text": "دفعت", "expect": {"intent": "record_expense", "missing": ["amount"]}}
+{"id": "D054", "text": "صرفت على البترول", "expect": {"intent": "record_expense", "category": "transport", "missing": ["amount"]}}
+{"id": "D055", "text": "أم محمد سددت عشرة ريالات", "expect": {"intent": "record_customer_payment", "party": "أم محمد", "total": "10.000"}}
+{"id": "D056", "text": "ام علي دفعت خمسة من اللي عليها", "expect": {"intent": "record_customer_payment", "party": "أم علي", "total": "5.000"}}
+{"id": "D057", "text": "أبو سالم حولي ثمانية ريالات", "expect": {"intent": "record_customer_payment", "party": "أبو سالم", "total": "8.000"}}
+{"id": "D058", "text": "محمد حولولي عشرين ريال", "expect": {"intent": "record_customer_payment", "party": "محمد", "total": "20.000", "method": "bank_transfer"}}
+{"id": "D059", "text": "خالد سدد اللي عليه", "expect": {"intent": "record_customer_payment", "party": "خالد"}}
+{"id": "D060", "text": "الزبونة حولت لي سبعة ريالات", "expect": {"intent": "record_customer_payment", "total": "7.000", "method": "bank_transfer", "missing": ["party"]}}
+{"id": "D061", "text": "وصلني من أم سعيد عشرة ريال", "expect": {"intent": "record_customer_payment", "total": "10.000"}}
+{"id": "D062", "text": "دفعت للمورد ٣٠ ريال", "expect": {"intent": "record_supplier_payment", "total": "30.000", "missing": ["party"]}}
+{"id": "D063", "text": "حولت للموردين مية ريال", "expect": {"intent": "record_supplier_payment", "total": "100.000", "method": "bank_transfer"}}
+{"id": "D064", "text": "حطيت من جيبي خمسين ريال للمشروع", "expect": {"intent": "record_owner_contribution", "total": "50.000"}}
+{"id": "D065", "text": "ضيفت من فلوسي عشرين ريال", "expect": {"intent": "record_owner_contribution", "total": "20.000"}}
+{"id": "D066", "text": "سحبت ثلاثين ريال لنفسي", "expect": {"intent": "record_owner_withdrawal", "total": "30.000"}}
+{"id": "D067", "text": "خذيت عشرة ريال للبيت", "expect": {"intent": "record_owner_withdrawal", "total": "10.000"}}
+{"id": "D068", "text": "الزبون رجع علبة ورجعت له فلوسه ريالين", "expect": {"intent": "record_sale_return", "total": "2.000"}}
+{"id": "D069", "text": "كم بعت هالأسبوع؟", "expect": {"intent": "query_sales", "period": "week"}}
+{"id": "D070", "text": "كم مبيعاتي هالشهر", "expect": {"intent": "query_sales", "period": "month"}}
+{"id": "D071", "text": "كم بعت أمس", "expect": {"intent": "query_sales", "period": "yesterday"}}
+{"id": "D072", "text": "كم صرفت هالشهر؟", "expect": {"intent": "query_expenses", "period": "month"}}
+{"id": "D073", "text": "كم مصاريفي الشهر الماضي", "expect": {"intent": "query_expenses", "period": "last_month"}}
+{"id": "D074", "text": "كم ربحي هالسنة", "expect": {"intent": "query_profit", "period": "year"}}
+{"id": "D075", "text": "كم الربح الشهر اللي طاف", "expect": {"intent": "query_profit", "period": "last_month"}}
+{"id": "D076", "text": "كم صافي ربحي", "expect": {"intent": "query_profit"}}
+{"id": "D077", "text": "منو عليه فلوس؟", "expect": {"intent": "query_receivables"}}
+{"id": "D078", "text": "كم باقي على أم محمد؟", "expect": {"intent": "query_receivables", "party": "أم محمد"}}
+{"id": "D079", "text": "أم علي باقي عليها شي؟", "expect": {"intent": "query_receivables", "party": "أم علي"}}
+{"id": "D080", "text": "مين ما دفع؟", "expect": {"intent": "query_receivables"}}
+{"id": "D081", "text": "كم علي للمورد؟", "expect": {"intent": "query_payables"}}
+{"id": "D082", "text": "كم ديوني؟", "expect": {"intent": "query_payables"}}
+{"id": "D083", "text": "كم عندي كاش؟", "expect": {"intent": "query_cash"}}
+{"id": "D084", "text": "كم رصيدي الحين", "expect": {"intent": "query_cash"}}
+{"id": "D085", "text": "طلع لي تقرير", "expect": {"intent": "report"}}
+{"id": "D086", "text": "ابغى تقرير الشهر الماضي", "expect": {"intent": "report", "period": "last_month"}}
+{"id": "D087", "text": "كيف وضع المشروع؟", "expect": {"intent": "trends"}}
+{"id": "D088", "text": "كيف أدائي هالشهر", "expect": {"intent": "trends", "period": "month"}}
+{"id": "D089", "text": "توقع لي المبيعات الشهر الجاي", "expect": {"intent": "forecast"}}
+{"id": "D090", "text": "بيكفي الكاش للإيجار الشهر الجاي؟", "expect": {"intent": "forecast"}}
+{"id": "D091", "text": "في مخاطر على مشروعي؟", "expect": {"intent": "risks"}}
+{"id": "D092", "text": "عطني نصايح أزيد ربحي", "expect": {"intent": "opportunities"}}
+{"id": "D093", "text": "أقدر آخذ قرض من بنك التنمية؟", "expect": {"intent": "financing"}}
+{"id": "D094", "text": "شو جاهزيتي للتمويل", "expect": {"intent": "financing"}}
+{"id": "D095", "text": "بكم لازم أبيع الكيكة؟", "expect": {"intent": "selling_price", "product": "كيكة"}}
+{"id": "D096", "text": "كم أسعر علبة البخور", "expect": {"intent": "selling_price", "product": "بخور"}}
+{"id": "D097", "text": "كم تكلفة علبة اللقيمات", "expect": {"intent": "product_cost", "product": "لقيمات"}}
+{"id": "D098", "text": "أي منتج يبيع أكثر؟", "expect": {"intent": "query_products"}}
+{"id": "D099", "text": "هلا", "expect": {"intent": "greeting"}}
+{"id": "D100", "text": "مرحبا دفتر", "expect": {"intent": "greeting"}}
+{"id": "D101", "text": "كيف أسجل بيع؟", "expect": {"intent": "help"}}
+{"id": "D102", "text": "ساعدني", "expect": {"intent": "help"}}
+{"id": "D103", "text": "من فاز بالمباراة", "expect": {"intent": "unknown"}}
+{"id": "D104", "text": "اكتب لي قصيدة", "expect": {"intent": "unknown"}}

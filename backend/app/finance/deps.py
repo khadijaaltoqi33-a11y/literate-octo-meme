@@ -24,6 +24,7 @@ class Ctx:
     business_id: uuid.UUID
     is_demo: bool
     request: Request | None = None
+    member_role: str = "owner"   # role inside this business (owner | member); AI tools check it
 
 
 async def open_business(db: AsyncSession, user: User, business_id: uuid.UUID, request: Request | None = None) -> Ctx:
@@ -38,7 +39,7 @@ async def open_business(db: AsyncSession, user: User, business_id: uuid.UUID, re
     is_demo = (await db.execute(select(Business.is_demo).where(Business.id == business_id))).scalar_one()
     await ensure_ledger_setup(db, business_id)
     await db.commit()
-    return Ctx(db=db, user=user, business_id=business_id, is_demo=is_demo, request=request)
+    return Ctx(db=db, user=user, business_id=business_id, is_demo=is_demo, request=request, member_role=role)
 
 
 async def business_ctx(business_id: uuid.UUID, request: Request, user: User = Depends(owner_only),

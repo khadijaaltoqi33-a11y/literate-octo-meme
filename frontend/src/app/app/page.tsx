@@ -1,5 +1,7 @@
 "use client";
+import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Bot, Calculator, CircleDollarSign, FileBarChart2, Mic, PackagePlus, Plus, Receipt, Send, Wallet } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -202,23 +204,37 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="relative overflow-hidden border-dashed bg-gradient-to-b from-mint/70 to-card">
-          <CardHeader className="flex-row items-start justify-between">
-            <span className="grid size-11 place-items-center rounded-xl bg-primary text-primary-fg"><Bot className="size-5" /></span>
-            <StatusBadge phase={3} />
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <CardTitle className="text-lg">{m.dashboard.assistantTitle}</CardTitle>
-            <p className="text-sm text-muted">{m.dashboard.assistantSub}</p>
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-1.5 opacity-70" aria-disabled>
-              <span className="grid size-9 place-items-center rounded-lg bg-muted-bg text-muted"><Mic className="size-4" /></span>
-              <span className="flex-1 truncate text-sm text-muted">{m.dashboard.assistantPlaceholder}</span>
-              <span className="grid size-9 place-items-center rounded-lg bg-muted-bg text-muted"><Send className="size-4 rtl:-scale-x-100" /></span>
-            </div>
-          </CardContent>
-        </Card>
+        <AssistantCard />
       </div>
     </div>
+  );
+}
+
+/** Quick entry to the assistant: the question is sent on the assistant page (nothing is saved without confirmation). */
+function AssistantCard() {
+  const { m } = useI18n();
+  const router = useRouter();
+  const [q, setQ] = React.useState("");
+  const go = (text: string) => router.push(text.trim() ? `/app/assistant?q=${encodeURIComponent(text.trim())}` : "/app/assistant");
+  return (
+    <Card className="relative overflow-hidden bg-gradient-to-b from-mint/70 to-card" data-testid="assistant-card">
+      <CardHeader className="flex-row items-start justify-between">
+        <span className="grid size-11 place-items-center rounded-xl bg-primary text-primary-fg"><Bot className="size-5" /></span>
+        <StatusBadge phase={null} />
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <CardTitle className="text-lg">{m.dashboard.assistantTitle}</CardTitle>
+        <p className="text-sm text-muted">{m.dashboard.assistantSub}</p>
+        <form className="flex items-center gap-2 rounded-xl border border-border bg-card p-1.5" onSubmit={(e) => { e.preventDefault(); go(q); }}>
+          <Link href="/app/assistant" className="grid size-9 place-items-center rounded-lg bg-mint text-primary" aria-label={m.dashboard.assistantTitle}><Mic className="size-4" /></Link>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={m.dashboard.assistantPlaceholder} dir="auto"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" data-testid="assistant-card-input" maxLength={1000} />
+          <button type="submit" className="grid size-9 place-items-center rounded-lg bg-primary text-primary-fg" aria-label="send" data-testid="assistant-card-send">
+            <Send className="size-4 rtl:-scale-x-100" />
+          </button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 

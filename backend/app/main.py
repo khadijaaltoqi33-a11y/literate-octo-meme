@@ -9,6 +9,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from app import portals
+from app.ai.router import router as ai_router
+from app.ai.router import status_router as ai_status_router
 from app.auth.router import router as auth_router
 from app.businesses.router import router as businesses_router
 from app.core.config import get_settings
@@ -71,6 +73,8 @@ def create_app() -> FastAPI:
     app.include_router(businesses_router)
     app.include_router(finance_router)
     app.include_router(pricing_router)
+    app.include_router(ai_router)
+    app.include_router(ai_status_router)
     app.include_router(portals.router)
     return app
 

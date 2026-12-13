@@ -64,7 +64,7 @@ const en: Messages = {
     financeTitle: "Financial overview", financeNote: "Numbers appear once transaction recording ships in Phase 2 — we never show fake figures.",
     kpi: { sales: "Recorded sales", cash: "Cash received", receivables: "Customer receivables", profit: "Net profit" },
     quickTitle: "Quick actions", quick: { sale: "Record sale", expense: "Record expense", product: "Add product", report: "Monthly report" },
-    assistantTitle: "AI Assistant", assistantSub: "Soon you'll say “sold 5 boxes of halwa at 2 rials” and Dafter records it after you confirm.",
+    assistantTitle: "AI Assistant", assistantSub: "Say or type “sold 5 boxes of halwa at 2 rials” — Dafter prepares it and saves only after you confirm.",
     assistantPlaceholder: "Type or talk to Dafter…", modulesTitle: "Dafter modules",
   },
   onboarding: {

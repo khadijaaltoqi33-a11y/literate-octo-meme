@@ -15,7 +15,7 @@ export type NavItem = {
 
 export const NAV: NavItem[] = [
   { key: "dashboard", href: "/app", icon: LayoutDashboard, group: "main", phase: null },
-  { key: "assistant", href: "/app/assistant", icon: Bot, group: "main", phase: 3 },
+  { key: "assistant", href: "/app/assistant", icon: Bot, group: "main", phase: null },
   { key: "transactions", href: "/app/transactions", icon: Receipt, group: "finance", phase: null },
   { key: "products", href: "/app/products", icon: Package, group: "finance", phase: null },
   { key: "parties", href: "/app/parties", icon: Users, group: "finance", phase: null },

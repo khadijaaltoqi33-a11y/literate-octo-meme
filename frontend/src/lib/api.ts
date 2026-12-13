@@ -16,7 +16,7 @@ const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const NO_REFRESH = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout", "/auth/csrf"];
 let refreshing: Promise<boolean> | null = null;
 
-async function ensureCsrf(): Promise<string> {
+export async function ensureCsrf(): Promise<string> {
   let tok = readCookie("dafter_csrf");
   if (!tok) {
     await fetch("/api/v1/auth/csrf", { credentials: "same-origin" });

@@ -125,6 +125,30 @@
 > المتغيرة = المواد + التغليف + التوصيل؛ الثابتة = العمالة + التشغيل + الأخرى. كمية التعادل = ⌈الثابتة ÷ (السعر − المتغيرة للوحدة)⌉.
 > مثال: 20 علبة، مواد 12 + تغليف 4 + عمالة 6 + أخرى 2 = **24.000** ⇒ تكلفة العلبة **1.200**؛ بهامش 30% ⇒ **1.715** (ربح 0.515 للعلبة، 10.300 للدفعة).
 
+## المساعد الذكي (المرحلة 3) — البادئة `/api/v1/businesses/{business_id}/ai`
+كل المسارات تمر عبر `business_ctx` (عضوية + تبديل المستأجر لـ RLS). المحادثات والمقترحات خاصة بالمستخدم الذي أنشأها (سياسة RLS على `user_id` أيضاً).
+
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/api/v1/ai/status` (`?check=true` لفحص صحة المزوّدين) | الوضع الحالي `llm`/`rules`، المزوّد والنموذج النشط، المزوّدون المهيؤون، حالة STT/TTS، قائمة الأدوات. لا يعيد أي مفتاح. |
+| GET | `/ai/conversations` | آخر 50 محادثة للمستخدم |
+| POST | `/ai/conversations` | محادثة فارغة |
+| GET | `/ai/conversations/{id}` | الرسائل مع البطاقات؛ بطاقات المقترحات تعكس حالتها الحالية (`pending/confirmed/cancelled/expired`) و`transaction_id` |
+| DELETE | `/ai/conversations/{id}` | حذف المحادثة ورسائلها (لا يمس المعاملات المحفوظة) |
+| POST | `/ai/chat` | `{message (1–1000), conversation_id?, channel: text\|voice, lang: ar\|en}` ⇒ **NDJSON**: أحداث `{"type":"step","key":understand\|records\|compute\|risks\|recommend,"status"}` ثم `{"type":"result","conversation_id","message","engine":{mode,provider,model,notice}}` أو `{"type":"error",...}`. مع `?stream=false` يعيد `{"steps":[...],"result":{...}}`. حد المعدل `AI_CHAT_RATE_LIMIT` (30/دقيقة). |
+| POST | `/ai/extract` | `{text}` ⇒ ناتج محرك القواعد فقط (للفحص؛ لا كتابة ولا نموذج لغوي) |
+| POST | `/ai/actions/{id}/confirm` | `{payload_hash?}` — **المسار الوحيد من مقترح إلى الدفتر**: نفس المستخدم والمشروع، غير منتهٍ (15 دقيقة)، الحمولة لم تتغير منذ العرض (hash)، idempotent بمفتاح `ai-action:{id}`. يعيد `{status, transaction_id, seq, total_baisa, replayed}`. المصدر `agent_text` أو `agent_voice`. |
+| POST | `/ai/actions/{id}/cancel` | إلغاء المقترح (لا شيء يُحفظ) |
+| PATCH | `/ai/actions/{id}` | تعديل `{type, product, quantity, unit_price, total, paid, payment_method, party, category}` — يمر بنفس التحقق والمحاكاة الجافة، ويعيد المعاينة الجديدة و`payload_hash` |
+| POST | `/ai/voice/transcribe` | multipart `audio` (webm/ogg/wav/mp3/m4a/aac، ≤ 10MB) ⇒ `{text, provider, model}`. **503 `stt_not_configured`** عندما `STT_PROVIDER=none` (الواجهة تستخدم تعرّف المتصفح أو الكتابة). حد `AI_VOICE_RATE_LIMIT`. |
+| POST | `/ai/voice/speak` | `{text}` ⇒ `audio/mpeg` عند `TTS_PROVIDER=openai` مع مفتاح؛ وإلا **503 `tts_not_configured`** (الواجهة تستخدم صوت المتصفح). |
+
+**المعاينة (`txn_preview.preview`)** تُحسب بتشغيل `create_transaction` الحقيقي داخل savepoint يُلغى دائماً: `type, txn_date, subtotal_baisa, discount_baisa, total_baisa, paid_baisa, outstanding_baisa, payment_method, quantity, unit_price_baisa, party_name, party_new, product_name, product_matched, category_name_ar/en, assumptions[], notes[]` (`possible_duplicate`, `purchase_to_inventory`).
+
+**أنواع البطاقات**: `txn_preview`, `clarify` (`ask`: amount\|unit_price\|paid\|party\|price_scope), `saved`, `summary`, `profit`, `list` (sales\|receivables\|payables), `expenses`, `products`, `report` (+ `pdf_url`), `trends`, `forecast`, `risks`, `opportunities`, `financing`, `pricing`, `product_cost`, `notice` (llm_unavailable\|llm_rejected), `suggestions`.
+
+**رموز أخطاء المساعد**: 404 `conversation_not_found`, `action_not_found` · 409 `action_already_confirmed` (مع `transaction_id`), `action_cancelled`, `action_expired`, `action_changed` · 410 `action_expired` · 422 `invalid_amount`, `invalid_values`, `invalid_quantity`, `unsupported_audio`, `empty_audio`, `audio_too_large`, `empty_transcript` · 502 `stt_failed`, `stt_unreachable`, `tts_failed` · 503 `stt_not_configured`, `tts_not_configured` · 429 `rate_limited`.
+
 ## رموز الأخطاء المالية
 | الحالة | الرموز |
 |---|---|
