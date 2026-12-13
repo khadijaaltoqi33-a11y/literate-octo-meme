@@ -1,0 +1,80 @@
+{"id": "T001", "text": "اليوم بعت عشر علب حلوى، كل علبة بثلاثة ريالات.", "expect": {"intent": "record_sale", "product": "حلوى", "quantity": "10", "unit_price": "3.000", "total": "30.000", "paid": "30.000", "outstanding": "0.000"}}
+{"id": "T002", "text": "خذيت اليوم طحين وسكر بثمانية ريالات ونص.", "expect": {"intent": "record_purchase", "category": "raw_materials", "total": "8.500"}}
+{"id": "T003", "text": "بعت بخمسة وعشرين ريال، بس الزبونة دفعت عشرة والباقي بعدين.", "expect": {"intent": "record_sale", "total": "25.000", "paid": "10.000", "outstanding": "15.000", "missing": ["party"]}}
+{"id": "T004", "text": "دفعت ريالين ونص للتوصيل.", "expect": {"intent": "record_expense", "category": "transport", "total": "2.500", "paid": "2.500"}}
+{"id": "T005", "text": "بعت كيكة بريال ونص", "expect": {"intent": "record_sale", "product": "كيكة", "quantity": "1", "unit_price": "1.500", "total": "1.500"}}
+{"id": "T006", "text": "بعت خمس مية بيسة لقيمات", "expect": {"intent": "record_sale", "product": "لقيمات", "total": "0.500"}}
+{"id": "T007", "text": "شريت بضاعة بثلاثة ريالات وربع", "expect": {"intent": "record_purchase", "total": "3.250"}}
+{"id": "T008", "text": "بعت لأم سالم بعشرة ريال وما دفعت للحين", "expect": {"intent": "record_sale", "total": "10.000", "paid": "0.000", "outstanding": "10.000", "party": "أم سالم", "method": "credit"}}
+{"id": "T009", "text": "بعت ثلاث علب بخور لأم خالد بخمسة عشر ريال، دفعت جزء من المبلغ", "expect": {"intent": "record_sale", "quantity": "3", "total": "15.000", "party": "أم خالد", "missing": ["paid"]}}
+{"id": "T010", "text": "خذيت بضاعة من المورد بعشرين ريال", "expect": {"intent": "record_purchase", "total": "20.000"}}
+{"id": "T011", "text": "أم أحمد حولولي المبلغ اللي عليها", "expect": {"intent": "record_customer_payment", "party": "أم أحمد", "method": "bank_transfer"}}
+{"id": "T012", "text": "خالد باقي عليه فلوس؟", "expect": {"intent": "query_receivables", "party": "خالد"}}
+{"id": "T013", "text": "منو باقي عليه فلوس", "expect": {"intent": "query_receivables"}}
+{"id": "T014", "text": "كم ربحت هالشهر؟", "expect": {"intent": "query_profit", "period": "month"}}
+{"id": "T015", "text": "كم بعت اليوم؟", "expect": {"intent": "query_sales", "period": "today"}}
+{"id": "T016", "text": "كم صرفت الأسبوع هذا", "expect": {"intent": "query_expenses", "period": "week"}}
+{"id": "T017", "text": "دفعت إيجار المحل مية وخمسين ريال", "expect": {"intent": "record_expense", "category": "rent", "total": "150.000"}}
+{"id": "T018", "text": "دفعت فاتورة الكهرباء ثمانية عشر ريال وسبع مية وخمسين بيسة", "expect": {"intent": "record_expense", "category": "utilities", "total": "18.750"}}
+{"id": "T019", "text": "بعت ٤ كيك زعفران كل وحدة ب ٦ ريال", "expect": {"intent": "record_sale", "product": "كيك زعفران", "quantity": "4", "unit_price": "6.000", "total": "24.000"}}
+{"id": "T020", "text": "بعت علبتين حلوى بستة ريالات", "expect": {"intent": "record_sale", "product": "حلوى", "quantity": "2", "total": "6.000"}}
+{"id": "T021", "text": "بعت ٢٥ ريال حلوى كاش", "expect": {"intent": "record_sale", "total": "25.000", "method": "cash"}}
+{"id": "T022", "text": "الزبون حول لي ١٢ ريال على البنك", "expect": {"intent": "record_customer_payment", "total": "12.000", "method": "bank_transfer", "missing": ["party"]}}
+{"id": "T023", "text": "سالم سدد خمسة ريال", "expect": {"intent": "record_customer_payment", "party": "سالم", "total": "5.000"}}
+{"id": "T024", "text": "دفعت للمورد عشرة ريالات", "expect": {"intent": "record_supplier_payment", "total": "10.000", "missing": ["party"]}}
+{"id": "T025", "text": "صرفت ثلاثة ريالات بترول للسيارة", "expect": {"intent": "record_expense", "category": "transport", "total": "3.000"}}
+{"id": "T026", "text": "دفعت راتب العاملة ستين ريال", "expect": {"intent": "record_expense", "category": "wages", "total": "60.000"}}
+{"id": "T027", "text": "اشتريت علب تغليف بأربعة ريالات", "expect": {"intent": "record_expense", "category": "packaging", "total": "4.000"}}
+{"id": "T028", "text": "دفعت إعلان انستقرام عشرة ريال", "expect": {"intent": "record_expense", "category": "marketing", "total": "10.000"}}
+{"id": "T029", "text": "بعت ٣ دخون بسبعة ريال ونص الوحدة", "expect": {"intent": "record_sale", "quantity": "3", "unit_price": "7.500", "total": "22.500"}}
+{"id": "T030", "text": "بعت اليوم ٥ علب، العلبة بريالين", "expect": {"intent": "record_sale", "quantity": "5", "unit_price": "2.000", "total": "10.000"}}
+{"id": "T031", "text": "كم علي للموردين؟", "expect": {"intent": "query_payables"}}
+{"id": "T032", "text": "كم الفلوس اللي عندي الحين", "expect": {"intent": "query_cash"}}
+{"id": "T033", "text": "طلع لي تقرير الشهر", "expect": {"intent": "report", "period": "month"}}
+{"id": "T034", "text": "كيف ماشي الشغل؟", "expect": {"intent": "trends"}}
+{"id": "T035", "text": "بيكفيني الكاش الشهر الجاي؟", "expect": {"intent": "forecast"}}
+{"id": "T036", "text": "في شي لازم أنتبه له؟", "expect": {"intent": "risks"}}
+{"id": "T037", "text": "وين الفرص اللي ممكن أستفيد منها", "expect": {"intent": "opportunities"}}
+{"id": "T038", "text": "هل أقدر آخذ تمويل؟", "expect": {"intent": "financing"}}
+{"id": "T039", "text": "بكم أبيع علبة الحلوى؟", "expect": {"intent": "selling_price", "product": "حلوى"}}
+{"id": "T040", "text": "كم تكلفة الكيكة الوحدة؟", "expect": {"intent": "product_cost", "product": "كيكة"}}
+{"id": "T041", "text": "السلام عليكم", "expect": {"intent": "greeting"}}
+{"id": "T042", "text": "شو تقدر تسوي؟", "expect": {"intent": "help"}}
+{"id": "T043", "text": "وش الجو اليوم؟", "expect": {"intent": "unknown"}}
+{"id": "T044", "text": "بعت", "expect": {"intent": "record_sale", "missing": ["amount"]}}
+{"id": "T045", "text": "دفعت للتوصيل", "expect": {"intent": "record_expense", "category": "transport", "missing": ["amount"]}}
+{"id": "T046", "text": "بعت حلوى بعشرة ريال، دفعت خمسة والباقي عليها", "expect": {"intent": "record_sale", "total": "10.000", "paid": "5.000", "outstanding": "5.000", "missing": ["party"]}}
+{"id": "T047", "text": "بعت لبيت الشيخ سعيد بثلاثين ريال على الحساب", "expect": {"intent": "record_sale", "total": "30.000", "paid": "0.000", "party": "بيت الشيخ سعيد"}}
+{"id": "T048", "text": "خذيت سكر وهيل من محل البركة بسبعة ريالات بالدين", "expect": {"intent": "record_purchase", "total": "7.000", "paid": "0.000", "party": "محل البركة", "category": "raw_materials"}}
+{"id": "T049", "text": "بعت كيلو بخور بخمسة وثلاثين ريال والدفع تحويل", "expect": {"intent": "record_sale", "quantity": "1", "total": "35.000", "method": "bank_transfer"}}
+{"id": "T050", "text": "ثلاث مية بيسة توصيل دفعتها", "expect": {"intent": "record_expense", "category": "transport", "total": "0.300"}}
+{"id": "T051", "text": "بعت ٣ علب حلوى بـ ٢.٥", "expect": {"intent": "record_sale", "quantity": "3", "unit_price": "2.500", "total": "7.500"}}
+{"id": "T052", "text": "بعت ١٠ لقيمات الحبة بمية بيسة", "expect": {"intent": "record_sale", "quantity": "10", "unit_price": "0.100", "total": "1.000"}}
+{"id": "T053", "text": "بعت شيلتين بثلاثين ريال", "expect": {"intent": "record_sale", "quantity": "2", "total": "30.000"}}
+{"id": "T054", "text": "دفعت فاتورة النت عشرين ريال", "expect": {"intent": "record_expense", "category": "telecom", "total": "20.000"}}
+{"id": "T055", "text": "أمس بعت سبع علب بخور بأربعة ريال للعلبة", "expect": {"intent": "record_sale", "quantity": "7", "unit_price": "4.000", "total": "28.000", "date": "yesterday"}}
+{"id": "T056", "text": "خذيت تمر بريالين إلا ربع", "expect": {"intent": "record_purchase", "total": "1.750", "category": "raw_materials"}}
+{"id": "T057", "text": "بعت بألف ومية ريال", "expect": {"intent": "record_sale", "total": "1100.000"}}
+{"id": "T058", "text": "بعت بميتين وخمسين ريال", "expect": {"intent": "record_sale", "total": "250.000"}}
+{"id": "T059", "text": "دفعت تسعة ريالات ونص صيانة الفرن", "expect": {"intent": "record_expense", "category": "maintenance", "total": "9.500"}}
+{"id": "T060", "text": "كم بعت الشهر اللي طاف؟", "expect": {"intent": "query_sales", "period": "last_month"}}
+{"id": "T061", "text": "كم مصاريفي هالشهر", "expect": {"intent": "query_expenses", "period": "month"}}
+{"id": "T062", "text": "شو أكثر منتج ربح؟", "expect": {"intent": "query_products"}}
+{"id": "T063", "text": "أم سالم دفعت ريالين من اللي عليها", "expect": {"intent": "record_customer_payment", "party": "أم سالم", "total": "2.000"}}
+{"id": "T064", "text": "رجعت لي الزبونة علبة حلوى ورجعت لها فلوسها ٣ ريال", "expect": {"intent": "record_sale_return", "total": "3.000"}}
+{"id": "T065", "text": "بعت بعشرة ريال ونص", "expect": {"intent": "record_sale", "total": "10.500"}}
+{"id": "T066", "text": "اليوم بعت بثلاثة عشر ريال", "expect": {"intent": "record_sale", "total": "13.000"}}
+{"id": "T067", "text": "حولت للمورد خمسين ريال", "expect": {"intent": "record_supplier_payment", "total": "50.000", "method": "bank_transfer"}}
+{"id": "T068", "text": "ضيفت من جيبي مية ريال للمشروع", "expect": {"intent": "record_owner_contribution", "total": "100.000"}}
+{"id": "T069", "text": "سحبت عشرين ريال لي شخصياً", "expect": {"intent": "record_owner_withdrawal", "total": "20.000"}}
+{"id": "T070", "text": "بعت عشرين حبة لقيمات بريالين", "expect": {"intent": "record_sale", "quantity": "20", "total": "2.000", "unit_price": "0.100"}}
+{"id": "T071", "text": "بعت ٢ كيكة بـ ٨ ريال للوحدة وخصمت ريال", "expect": {"intent": "record_sale", "quantity": "2", "unit_price": "8.000", "discount": "1.000", "total": "15.000"}}
+{"id": "T072", "text": "بعت ب١٥ ريال ودفع ٥", "expect": {"intent": "record_sale", "total": "15.000", "paid": "5.000", "outstanding": "10.000"}}
+{"id": "T073", "text": "بعت ٦ علب حلوى بـ١٨ ريال كاش", "expect": {"intent": "record_sale", "quantity": "6", "total": "18.000", "unit_price": "3.000", "method": "cash"}}
+{"id": "T074", "text": "شريت أكياس وعلب بريال ونص", "expect": {"intent": "record_expense", "category": "packaging", "total": "1.500"}}
+{"id": "T075", "text": "دفعت ١٥٠ ريال إيجار", "expect": {"intent": "record_expense", "category": "rent", "total": "150.000"}}
+{"id": "T076", "text": "خالد ما دفع للحين", "expect": {"intent": "query_receivables", "party": "خالد"}}
+{"id": "T077", "text": "بعت خمسة كيلو تمر بريالين الكيلو", "expect": {"intent": "record_sale", "product": "تمر", "quantity": "5", "unit_price": "2.000", "total": "10.000"}}
+{"id": "T078", "text": "حق الكهرباء ٢٢ ريال دفعته", "expect": {"intent": "record_expense", "category": "utilities", "total": "22.000"}}
+{"id": "T079", "text": "سجل بيع ٤ علب بخور ب ١٢ ريال", "expect": {"intent": "record_sale", "quantity": "4", "total": "12.000"}}
+{"id": "T080", "text": "سجل مصروف ٥ ريال مواصلات", "expect": {"intent": "record_expense", "category": "transport", "total": "5.000"}}
