@@ -154,7 +154,7 @@ function RecCard({ r, highlighted }: { r: Rec; highlighted: boolean }) {
           {r.status !== "new" && <Badge variant="neutral" data-testid="rec-status">{t.rec.status[r.status]}</Badge>}
         </div>
       </div>
-      <dl className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
         <Part label={t.rec.detected}><span data-testid="rec-detected">{bidiText(txt.detected)}</span></Part>
         <Part label={t.rec.why}>{bidiText(txt.why)}</Part>
         <Part label={t.rec.evidence} className="md:col-span-2">
@@ -180,7 +180,7 @@ function RecCard({ r, highlighted }: { r: Rec; highlighted: boolean }) {
             <span className="block text-xs text-muted">{t.rec.confReason[r.confidence_reason] ?? r.confidence_reason}</span>
           </Part>
         </div>
-      </dl>
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
         {(r.status === "new" || r.status === "seen") && <>
           <Button size="sm" variant="secondary" onClick={() => post("status", { status: "done" }, "done")} loading={busy === "done"} disabled={!!busy} data-testid="rec-done"><CheckCircle2 />{t.rec.markDone}</Button>
@@ -218,10 +218,10 @@ function RecCard({ r, highlighted }: { r: Rec; highlighted: boolean }) {
 
 function Part({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={className}>
+    <dl className={className}>
       <dt className="mb-0.5 text-xs font-semibold text-muted">{label}</dt>
       <dd>{children}</dd>
-    </div>
+    </dl>
   );
 }
 

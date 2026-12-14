@@ -128,7 +128,14 @@ async def run_job(job: str, d: date | None = None, force: bool = False) -> dict:
 
 async def run_due(d: date | None = None) -> list[dict]:
     day = d or today_muscat()
-    return [await run_job(j, day) for j in due(day)]
+    out = [await run_job(j, day) for j in due(day)]
+    # account deletions whose 7-day grace period has ended (idempotent; nothing to do most days)
+    from app.auth.account import purge_due_accounts
+    purged = await purge_due_accounts()
+    if purged:
+        log.info("accounts.purged", count=len(purged))
+        out.append({"job": "account_purge", "purged": len(purged)})
+    return out
 
 
 async def scheduler_loop(interval_s: int = 600) -> None:

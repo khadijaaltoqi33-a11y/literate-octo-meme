@@ -142,7 +142,9 @@ export function lineTotal(unitBaisa: number, qtyMilli: number): number {
   const p = BigInt(unitBaisa) * BigInt(qtyMilli);
   return Number((p + BigInt(500)) / BigInt(1000));
 }
-export const baisaToOmr = (b: number) => `${Math.trunc(b / 1000)}.${String(Math.abs(b) % 1000).padStart(3, "0")}`;
+/** Integer baisa -> plain "12.500" (input prefill / API strings). Keeps the sign for amounts between -1 and 0. */
+export const baisaToOmr = (b: number) =>
+  `${b < 0 ? "-" : ""}${Math.trunc(Math.abs(b) / 1000)}.${String(Math.abs(b) % 1000).padStart(3, "0")}`;
 
 export const MONEY_TYPES_WITH_ITEMS: TxnType[] = ["sale", "purchase", "sale_return", "purchase_return"];
 export const CREDIT_TYPES: TxnType[] = ["sale", "purchase", "expense", "other_income"];

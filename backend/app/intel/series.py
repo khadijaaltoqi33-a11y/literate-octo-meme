@@ -20,6 +20,11 @@ from app.finance.reports import _shift_month, cash_flow
 from app.finance.transactions import today_muscat
 from app.models import Account, Category, JournalEntry, JournalLine, Product, Transaction, TransactionItem
 
+# Ledger joins carry the business on both sides so the planner uses the per-business date index on entries
+# (constant propagation), independently of row-level security.
+ENTRY_ON = (JournalEntry.id == JournalLine.entry_id) & (JournalEntry.business_id == JournalLine.business_id)
+
+
 
 @dataclass
 class Month:
@@ -101,7 +106,7 @@ async def build_history(ctx: Ctx, today: date | None = None, max_months: int = 3
 
     rows = (await db.execute(
         select(month_col, Account.subtype, func.sum(JournalLine.debit_baisa - JournalLine.credit_baisa))
-        .join(Account, Account.id == JournalLine.account_id).join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
+        .join(Account, Account.id == JournalLine.account_id).join(JournalEntry, ENTRY_ON)
         .where(JournalLine.business_id == bid, JournalEntry.entry_date >= start, JournalEntry.entry_date <= t)
         .group_by(month_col, Account.subtype))).all()
     per: dict[str, dict[str, int]] = {}

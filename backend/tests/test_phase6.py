@@ -49,7 +49,7 @@ async def make_demo_business(client, migrator_engine, email="salem@example.com")
 def test_demo_mode_is_refused_in_production():
     s = get_settings()
     base = {"dafter_app_password": s.dafter_app_password, "dafter_migrator_password": s.dafter_migrator_password,
-            "jwt_secret": s.jwt_secret}
+            "jwt_secret": s.jwt_secret, "cookie_secure": True, "cors_origins": "https://dafter.example"}
     with pytest.raises(ValidationError):
         Settings(app_env="production", demo_mode=True, **base)  # type: ignore[arg-type]
     assert Settings(app_env="production", demo_mode=False, **base).demo_mode is False  # type: ignore[arg-type]

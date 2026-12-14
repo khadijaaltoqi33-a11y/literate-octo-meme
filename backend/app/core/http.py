@@ -70,3 +70,55 @@ class CSRFMiddleware(BaseHTTPMiddleware):
             if not cookie or not header or not constant_time_equals(cookie, header):
                 return _csrf_error("csrf_failed")
         return await call_next(request)
+
+
+MAX_BODY_BYTES = 12 * 1024 * 1024   # above the largest accepted upload (10 MB audio)
+
+
+class BodySizeLimitMiddleware:
+    """Pure ASGI: refuse oversized request bodies before they are buffered or parsed (multipart included).
+
+    Checks the declared Content-Length, and also counts streamed chunks (chunked uploads have no length)."""
+
+    def __init__(self, app, max_bytes: int = MAX_BODY_BYTES) -> None:  # noqa: ANN001
+        self.app, self.max_bytes = app, max_bytes
+
+    async def __call__(self, scope, receive, send) -> None:  # noqa: ANN001
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        for k, v in scope.get("headers", []):
+            if k == b"content-length":
+                try:
+                    too_big = int(v) > self.max_bytes
+                except ValueError:
+                    too_big = True
+                if too_big:
+                    return await _too_large(send)
+        seen = 0
+
+        async def limited_receive():  # noqa: ANN202
+            nonlocal seen
+            msg = await receive()
+            if msg["type"] == "http.request":
+                seen += len(msg.get("body", b""))
+                if seen > self.max_bytes:
+                    raise _BodyTooLarge
+            return msg
+
+        try:
+            await self.app(scope, limited_receive, send)
+        except _BodyTooLarge:
+            await _too_large(send)
+
+
+class _BodyTooLarge(Exception):
+    pass
+
+
+async def _too_large(send) -> None:  # noqa: ANN001
+    body = (b'{"error":{"code":"payload_too_large","message_ar":"\xd8\xa7\xd9\x84\xd8\xb7\xd9\x84\xd8\xa8 '
+            b'\xd9\x83\xd8\xa8\xd9\x8a\xd8\xb1 \xd8\xac\xd8\xaf\xd8\xa7\xd9\x8b","message_en":"Request body too large",'
+            b'"details":null}}')
+    await send({"type": "http.response.start", "status": 413,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+    await send({"type": "http.response.body", "body": body})

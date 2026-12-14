@@ -165,7 +165,7 @@ test("economy: synthetic, aggregated dashboard with map and small-group suppress
 test("admin: portal tabs, audited actions; support is read-only", async ({ page }) => {
   await login(page, "admin", /\/admin$/);
   await expect(page.getByTestId("adm-stats")).toBeVisible();
-  await expect(page.getByTestId("adm-health")).toContainText("0006");
+  await expect(page.getByTestId("adm-health")).toContainText("0007");
   await shot(page, "12-admin-overview");
   await page.getByTestId("adm-tab-businesses").click();
   await expect(page.getByTestId("adm-businesses")).toContainText("حلويات أم سالم");

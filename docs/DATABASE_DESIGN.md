@@ -14,55 +14,84 @@ PostgreSQL 16 · SQLAlchemy 2 · Alembic
 
 ## 2. مخطط الكيانات (ER)
 
+> أُعيد رسمه في المرحلة 7 **من قاعدة البيانات الفعلية** (المفاتيح الأجنبية في `information_schema` بعد الترحيل `0007`)،
+> وليس من تصميم المرحلة 0. 38 جدولاً + `alembic_version`. لا يوجد جدول توقعات (FORECASTS): التوقعات تُحسب عند الطلب
+> من دفتر القيود ولا تُخزَّن. الأسهم تمثّل مفاتيح أجنبية حقيقية؛ معظم المفاتيح داخل المشروع **مركّبة** مع `business_id`.
+
 ```mermaid
 erDiagram
-    USERS ||--o{ BUSINESS_MEMBERS : "عضو"
-    BUSINESSES ||--o{ BUSINESS_MEMBERS : ""
-    BUSINESSES ||--|| BUSINESS_PROFILES : ""
+    %% الهوية والمشاريع
+    ORGANIZATIONS ||--o{ USERS : "موظفو جهة تمويل"
     USERS ||--o{ REFRESH_TOKENS : ""
+    USERS ||--o{ BUSINESS_MEMBERS : ""
+    BUSINESSES ||--o{ BUSINESS_MEMBERS : ""
+    USERS ||--o{ BUSINESSES : "created_by"
+    BUSINESSES ||--|| BUSINESS_PROFILES : ""
+    BUSINESSES ||--o{ CONSENT_RECORDS : ""
     USERS ||--o{ CONSENT_RECORDS : ""
 
-    BUSINESSES ||--o{ ACCOUNTS : "دليل حسابات"
+    %% الدفتر المالي
+    BUSINESSES ||--o{ ACCOUNTS : "دليل الحسابات"
+    BUSINESSES ||--o{ CATEGORIES : ""
+    BUSINESSES ||--o{ PARTIES : "عملاء/موردون"
     BUSINESSES ||--o{ PRODUCTS : ""
     PRODUCTS ||--o{ PRODUCT_ALIASES : ""
-    BUSINESSES ||--o{ PARTIES : "عملاء/موردون"
-    BUSINESSES ||--o{ CATEGORIES : "مصروفات/إيرادات"
-
     BUSINESSES ||--o{ TRANSACTIONS : ""
-    TRANSACTIONS ||--o{ TRANSACTION_ITEMS : ""
-    PRODUCTS ||--o{ TRANSACTION_ITEMS : ""
+    TRANSACTIONS ||--o{ TRANSACTIONS : "related_id / supersedes_id"
     PARTIES ||--o{ TRANSACTIONS : ""
     CATEGORIES ||--o{ TRANSACTIONS : ""
+    TRANSACTIONS ||--o{ TRANSACTION_ITEMS : ""
+    PRODUCTS ||--o{ TRANSACTION_ITEMS : ""
     TRANSACTIONS ||--|{ JOURNAL_ENTRIES : "أصلي + عكسي"
-    JOURNAL_ENTRIES ||--|{ JOURNAL_LINES : ""
+    JOURNAL_ENTRIES ||--|{ JOURNAL_LINES : "append-only"
     ACCOUNTS ||--o{ JOURNAL_LINES : ""
-    TRANSACTIONS ||--o| OPEN_ITEMS : "ذمة مدينة/دائنة"
+    PARTIES ||--o{ JOURNAL_LINES : ""
+    TRANSACTIONS ||--o{ OPEN_ITEMS : "ذمة مدينة/دائنة"
+    PARTIES ||--o{ OPEN_ITEMS : ""
     OPEN_ITEMS ||--o{ PAYMENT_ALLOCATIONS : ""
-    PAYMENTS ||--o{ PAYMENT_ALLOCATIONS : ""
-    TRANSACTIONS ||--o| PAYMENTS : "تحصيل/سداد"
-    TRANSACTIONS ||--o{ PAYMENT_ALLOCATIONS : "مصدر التخصيص"
-    TRANSACTIONS ||--o| TRANSACTIONS : "related / supersedes"
+    TRANSACTIONS ||--o{ PAYMENT_ALLOCATIONS : "source_transaction_id"
+    TRANSACTIONS ||--o{ PAYMENTS : ""
+    PARTIES ||--o{ PAYMENTS : ""
 
+    %% المساعد الذكي
     BUSINESSES ||--o{ AI_CONVERSATIONS : ""
+    USERS ||--o{ AI_CONVERSATIONS : ""
     AI_CONVERSATIONS ||--o{ AI_MESSAGES : ""
     AI_MESSAGES ||--o{ AI_TOOL_EXECUTIONS : ""
-    AI_TOOL_EXECUTIONS ||--o| PENDING_ACTIONS : "مقترح"
-    PENDING_ACTIONS ||--o| TRANSACTIONS : "عند التأكيد"
+    AI_CONVERSATIONS ||--o{ AI_PENDING_ACTIONS : "معاينة"
+    AI_MESSAGES ||--o{ AI_PENDING_ACTIONS : ""
+    AI_PENDING_ACTIONS |o--o| TRANSACTIONS : "بعد تأكيد المستخدم فقط"
 
+    %% الذكاء المالي
     BUSINESSES ||--o{ RECOMMENDATIONS : ""
-    BUSINESSES ||--o{ FORECASTS : ""
-    BUSINESSES ||--o{ FINANCIAL_PASSPORTS : ""
-    FINANCIAL_PASSPORTS ||--o{ SHARE_GRANTS : ""
-    ORGANIZATIONS ||--o{ SHARE_GRANTS : "مستلم"
-    ORGANIZATIONS ||--o{ USERS : "موظفو الجهة"
-    SHARE_GRANTS ||--o{ INFO_REQUESTS : ""
-    SHARE_GRANTS ||--o{ CONSENT_RECORDS : ""
-
-    BUSINESSES ||--o{ SUBSCRIPTIONS : ""
-    PLANS ||--o{ SUBSCRIPTIONS : ""
+    RECOMMENDATIONS ||--o{ FEEDBACK_REVIEWS : ""
+    BUSINESSES ||--o{ NOTIFICATIONS : ""
     USERS ||--o{ NOTIFICATIONS : ""
-    USERS ||--o{ AUDIT_LOGS : "actor"
+    RECOMMENDATIONS ||--o{ NOTIFICATIONS : ""
+    BUSINESSES ||--|| MONITOR_SETTINGS : ""
+
+    %% الجواز والمشاركة
+    BUSINESSES ||--o{ PASSPORTS : "لقطة موقّعة"
+    PASSPORTS ||--o{ SHARE_GRANTS : ""
+    CONSENT_RECORDS ||--o{ SHARE_GRANTS : ""
+    ORGANIZATIONS ||--o{ SHARE_GRANTS : "مستلم"
+    SHARE_GRANTS ||--o{ SHARE_ACCESS_LOG : ""
+    SHARE_GRANTS ||--o{ INFO_REQUESTS : ""
+    ORGANIZATIONS ||--o{ INFO_REQUESTS : ""
+
+    %% الاشتراكات والمنصة
+    PLANS ||--o{ SUBSCRIPTIONS : ""
+    BUSINESSES ||--o{ SUBSCRIPTIONS : ""
+    ORGANIZATIONS ||--o{ SUBSCRIPTIONS : ""
+    BUSINESSES ||--o{ AUDIT_LOGS : ""
+    USERS ||--o{ AUDIT_LOGS : "actor (SET NULL بعد الحذف)"
+    USERS ||--o{ FEATURE_FLAGS : "updated_by"
+    USERS ||--o{ APP_SETTINGS : "updated_by"
+    ECON_PANEL_BUSINESSES ||--o{ ECON_PANEL_MONTHLY : "لوحة تركيبية"
 ```
+
+جداول بلا مفاتيح أجنبية: `job_runs` (سجل تشغيل المهام المجدولة)، `plans`، `econ_panel_businesses`.
+لوحة الاقتصاد (`econ_panel_*`) **بيانات تركيبية معلنة** ولا تُربط بمشاريع حقيقية.
 
 ## 3. الجداول
 
@@ -265,7 +294,8 @@ S = قبل الخصم، D = الخصم، T = الإجمالي، P = المدفو
    ```
    - كل طلب يفتح معاملة ويضبط `SET LOCAL app.business_id = ...`.
    - التطبيق يتصل بدور `dafter_app` **غير المالك للجداول** وبدون `BYPASSRLS`.
-   - دور منفصل `dafter_admin_ro` للتجميعات والمدير يقرأ عبر Views محددة فقط.
+   - لا يوجد دور قراءة إداري يتجاوز RLS: بوابة المدير ولوحة الاقتصاد تقرآن **أعداداً ومجاميع فقط** عبر دوال
+     `SECURITY DEFINER` محددة (ترحيل `0006`)، ولا تعيدان صفوفاً مالية لمشروع.
    - دور `dafter_migrator` للترحيلات فقط.
 3. **المفاتيح الأجنبية المركّبة** حيث يلزم (مثلاً `transaction_items(business_id, transaction_id)` → `transactions(business_id, id)`) لمنع ربط سجل من مشروع بآخر.
 4. **اختبارات آلية**: لكل نقطة API تُرجع بيانات مستأجر، اختبار يحاول الوصول بمستخدم من مشروع آخر ويتوقع 404.
@@ -273,4 +303,13 @@ S = قبل الخصم، D = الخصم، T = الإجمالي، P = المدفو
 
 ## 6. الترحيلات والنسخ الاحتياطي
 - Alembic: ترحيل لكل تغيير، مع `downgrade` مختبر؛ قيود الأسماء موحّدة (`naming_convention`).
-- `pg_dump -Fc` يومي مع احتفاظ 7 يومي/4 أسبوعي؛ سكربت استعادة مختبر في المرحلة 7.
+- الترحيلات: `0001_foundation` → `0002_finance` → `0003_ai_assistant` → `0004_intelligence` → `0005_job_partial_status`
+  → `0006_passport_portals` → `0007_account_rights` (عمود `users.deletion_requested_at` + فهرس جزئي للحسابات بانتظار الحذف).
+- الأوامر: `cd backend && alembic upgrade head` (بدور `dafter_migrator`)؛ مجموعة الاختبارات تنفّذ `downgrade base` ثم
+  `upgrade head` على `dafter_test` في كل تشغيل، فالتراجع مختبَر فعلاً.
+- **تمرين نسخ/استعادة نُفّذ فعلاً في المرحلة 7** (على بيانات العرض التركيبية): `pg_dump -Fc` (0.55 ث، 4.8 MB) ثم `pg_restore`
+  في قاعدة جديدة (0.67 ث). تطابقت أعداد الصفوف (10,624 معاملة، 38,539 سطر قيد، فرق الدفتر = 0) وعدد سياسات RLS (47)
+  والجداول المحمية (29) والصلاحيات (89) والـ Triggers (5). الإجراء موثّق في `SECURITY.md §12`.
+- **لم يُنفَّذ**: جدولة نسخ يومي آلي وتخزين خارجي مشفّر — مسؤولية بيئة النشر.
+- حذف الحساب (المرحلة 7): الحذف النهائي يتم فقط بجلسة `dafter_migrator` مع `app.allow_purge=on` بعد مهلة 7 أيام؛
+  Trigger عدم التعديل على `journal_lines` يبقى فعالاً لكل الجلسات الأخرى.

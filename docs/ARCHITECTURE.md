@@ -198,3 +198,28 @@ dafter-ai/
 | ADR-15 | دور `dafter_migrator` يملك `BYPASSRLS` | الترحيلات والبذر والصيانة فقط؛ الخادم لا يستخدمه أبداً. دور `dafter_app` بلا BYPASSRLS ومُختبر آلياً. |
 | ADR-16 | إعادة توجيه `/api/*` عبر Next.js rewrites | الكوكيز من نفس الأصل (First-party)؛ **تُحسم وقت البناء** لذا يُمرَّر `API_INTERNAL_URL` عند `next build` (مُعالج في Dockerfile وسكربت E2E). |
 | ADR-17 | طابع الوقت لسجلات التدقيق والموافقة يُولَّد في التطبيق | يتجنب `INSERT … RETURNING` الذي يتطلب صلاحية قراءة تمنعها سياسات RLS قبل ضبط سياق المستأجر. |
+
+## 16. الحالة الفعلية بعد المرحلة 7 (يحل محل التصميم المبدئي أعلاه حيث يختلف)
+| البند في التصميم | المنفَّذ فعلاً |
+|---|---|
+| `next-intl` | i18n داخلي خفيف (ADR-13). |
+| Zustand لحالة الواجهة | غير مستخدم: سياقات React (`ThemeProvider`, `I18nProvider`, `AuthProvider`) + TanStack Query. |
+| عميل API مولّد من OpenAPI | دالة `api<T>()` مكتوبة يدوياً مع أنواع TypeScript يدوية؛ OpenAPI يبقى المرجع (`/api/docs` في غير الإنتاج). |
+| PWA | **منفَّذ في المرحلة 7**: `app/manifest.ts` + `public/sw.js` يُسجَّل في بناء الإنتاج فقط. يخزّن `/_next/static` والأيقونات وصفحة `offline.html`؛ **لا يخزّن `/api/*` ولا أي طلب غير GET**؛ التنقل شبكة-أولاً مع صفحة «غير متصل». مختبر في `e2e/phase7.spec.ts`. |
+| أمن الواجهة | ترويسات من `next.config.ts`: CSP (`default-src 'self'`، `connect-src 'self'`، `frame-ancestors 'none'`، `object-src 'none'`؛ `script-src` يسمح بـ `'unsafe-inline'` لأن Next.js يحقن سكربتات inline دون nonce)، `X-Frame-Options: DENY`، `nosniff`، `Referrer-Policy`، `Permissions-Policy`. |
+| حماية الخادم | ترتيب الوسطاء (من الخارج): `BodySizeLimitMiddleware` (12 MiB → 413) ← `RequestContextMiddleware` (request_id + ترويسات أمنية) ← CORS ← CSRF/Origin ← slowapi. |
+| المهام الخلفية | `app/intel/jobs.py`: `daily`/`weekly`/`monthly`/`due` بجدول `job_runs` لمنع التكرار؛ `due` يشغّل أيضاً الحذف النهائي للحسابات المنتهية مهلتها (`app/auth/account.py`). مجدول داخلي اختياري (`SCHEDULER_ENABLED`) أو cron. |
+| الاستعلامات المالية | كل ربط `journal_lines` ↔ `journal_entries` يشمل `business_id` (`ENTRY_ON`) فيستخدم فهرس `(business_id, entry_date)`. |
+| Docker Compose | مكتوب، `docker compose config` يمر، **لم يُشغَّل** (حُجب تنزيل الصور في شبكة بيئة التطوير). |
+
+### 16.1 مخطط تدفق الطلب (كما هو منفَّذ)
+```mermaid
+flowchart LR
+    B[المتصفح / PWA] -->|HTTPS, كوكيز HttpOnly| W[Next.js :3000<br/>صفحات + CSP]
+    W -->|rewrite /api/*| A[FastAPI :8000]
+    A --> M1[حد الحجم 12MiB] --> M2[request_id + ترويسات] --> M3[CORS + CSRF/Origin] --> M4[حد المعدل]
+    M4 --> R[الموجّهات: auth · finance · ai · intel · passport · financier · econ · admin · demo]
+    R --> D[(PostgreSQL 16<br/>دور dafter_app بلا BYPASSRLS<br/>RLS FORCE لكل مستأجر)]
+    R --> AI[منسّق الوكيل<br/>قواعد حتمية / LLM اختياري] --> T[بوابة أدوات بقائمة سماح] --> R
+    J[jobs: daily/weekly/monthly/due] --> D
+```

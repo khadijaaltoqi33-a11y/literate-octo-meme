@@ -6,11 +6,15 @@ Conversion to/from human strings goes through Decimal; floats are rejected.
 
 from __future__ import annotations
 
+import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 BAISA_PER_OMR = 1000
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫٬", "01234567890123456789.,")
 MAX_BAISA = 10**15  # sanity ceiling (1 trillion OMR)
+# Plain decimal notation only: optional sign, digits (optionally grouped by thousands with commas), optional fraction.
+# Scientific notation ("1e3"), "NaN", "Infinity" and odd groupings ("1,0,0") are rejected before Decimal sees them.
+PLAIN_DECIMAL = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?")
 
 
 class MoneyError(ValueError):
@@ -29,9 +33,12 @@ def parse_omr(value: str | int | Decimal) -> int:
     elif isinstance(value, Decimal):
         d = value
     elif isinstance(value, str):
-        s = value.strip().translate(_ARABIC_DIGITS).replace(",", "").replace(" ", "")
-        if not s:
+        s = value.strip().translate(_ARABIC_DIGITS).replace(" ", "")
+        if not s or not any(ch.isdigit() for ch in s):
             raise MoneyError("empty amount")
+        if not PLAIN_DECIMAL.fullmatch(s):
+            raise MoneyError(f"invalid amount: {value!r}")
+        s = s.replace(",", "")
         try:
             d = Decimal(s)
         except InvalidOperation as e:

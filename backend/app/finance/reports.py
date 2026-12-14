@@ -30,6 +30,11 @@ from app.models import (
     TransactionItem,
 )
 
+# Ledger joins carry the business on both sides so the planner uses the per-business date index on entries
+# (constant propagation), independently of row-level security.
+ENTRY_ON = (JournalEntry.id == JournalLine.entry_id) & (JournalEntry.business_id == JournalLine.business_id)
+
+
 PeriodKey = Literal["today", "week", "month", "quarter", "year", "custom", "all"]
 MONEY = ("cash", "bank")
 
@@ -75,7 +80,7 @@ def resolve_period(key: PeriodKey, date_from: date | None, date_to: date | None,
 async def balances(ctx: Ctx, date_from: date | None, date_to: date) -> Balances:
     q = (select(Account.subtype, func.sum(JournalLine.debit_baisa - JournalLine.credit_baisa))
          .join(Account, Account.id == JournalLine.account_id)
-         .join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
+         .join(JournalEntry, ENTRY_ON)
          .where(JournalLine.business_id == ctx.business_id, JournalEntry.entry_date <= date_to)
          .group_by(Account.subtype))
     if date_from is not None:
@@ -89,7 +94,7 @@ async def cash_flow(ctx: Ctx, date_from: date, date_to: date, bucket: str | None
     cols = [func.coalesce(func.sum(JournalLine.debit_baisa), 0), func.coalesce(func.sum(JournalLine.credit_baisa), 0)]
     q = (select(*([bucket_col] if bucket_col is not None else []), *cols)
          .join(Account, Account.id == JournalLine.account_id)
-         .join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
+         .join(JournalEntry, ENTRY_ON)
          .join(Transaction, Transaction.id == JournalEntry.transaction_id)
          .where(JournalLine.business_id == ctx.business_id, Account.subtype.in_(MONEY), Transaction.type != "transfer",
                 Transaction.status == "confirmed",
@@ -186,7 +191,7 @@ async def dashboard(ctx: Ctx, key: PeriodKey, date_from: date | None, date_to: d
     month_col = cast(func.date_trunc("month", JournalEntry.entry_date), Date)
     mrows = (await db.execute(
         select(month_col, Account.subtype, func.sum(JournalLine.debit_baisa - JournalLine.credit_baisa))
-        .join(Account, Account.id == JournalLine.account_id).join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
+        .join(Account, Account.id == JournalLine.account_id).join(JournalEntry, ENTRY_ON)
         .where(JournalLine.business_id == bid, JournalEntry.entry_date >= m_start, JournalEntry.entry_date <= t)
         .group_by(month_col, Account.subtype))).all()
     per_month: dict[date, dict[str, int]] = {}

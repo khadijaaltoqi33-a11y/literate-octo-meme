@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
       <div className="flex flex-col px-5 py-5 sm:px-10">
         <header className="flex items-center justify-between">
-          <Link href="/" aria-label={m.brand.name}><Logo /></Link>
+          <Link href="/"><Logo /></Link>
           <PreferenceToggles />
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</main>

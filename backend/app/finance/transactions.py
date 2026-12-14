@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from app.audit.service import audit
 from app.core.errors import AppError
 from app.core.money import parse_omr
-from app.core.text import normalize_name
+from app.core.text import contains_pattern, normalize_name
 from app.finance import posting
 from app.finance.calc import line_total
 from app.finance.chart import account_ids
@@ -45,6 +45,11 @@ from app.models import (
     Transaction,
     TransactionItem,
 )
+
+# Ledger joins carry the business on both sides so the planner uses the per-business date index on entries
+# (constant propagation), independently of row-level security.
+ENTRY_ON = (JournalEntry.id == JournalLine.entry_id) & (JournalEntry.business_id == JournalLine.business_id)
+
 
 MUSCAT = timedelta(hours=4)  # Asia/Muscat, UTC+4, no DST
 DUPLICATE_WINDOW = timedelta(minutes=2)
@@ -460,7 +465,7 @@ async def void_transaction(ctx: Ctx, txn_id: uuid.UUID, reason: str, *, commit: 
 
     # Reversal journal entry (dated like the original so period reports stay consistent)
     orig = (await db.execute(select(JournalLine, Account.subtype).join(Account, Account.id == JournalLine.account_id)
-                             .join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
+                             .join(JournalEntry, ENTRY_ON)
                              .where(JournalEntry.business_id == bid, JournalEntry.transaction_id == txn.id,
                                     JournalEntry.kind == "original"))).all()
     lines = [posting.Line(sub, debit=jl.debit_baisa, credit=jl.credit_baisa, party_id=jl.party_id) for jl, sub in orig]
@@ -482,7 +487,7 @@ async def _was_restocked(ctx: Ctx, txn: Transaction) -> bool:
         return True
     # restock happened iff the original entry moved inventory
     n = (await ctx.db.execute(select(func.count()).select_from(JournalLine)
-                              .join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
+                              .join(JournalEntry, ENTRY_ON)
                               .join(Account, Account.id == JournalLine.account_id)
                               .where(JournalEntry.transaction_id == txn.id, JournalEntry.kind == "original",
                                      Account.subtype == "inventory"))).scalar_one()
@@ -565,12 +570,11 @@ def _filtered(bid: uuid.UUID, f: TxnFilters) -> Select:
         q = q.where(exists().where(OpenItem.transaction_id == Transaction.id, OpenItem.status.in_(("open", "partial"))))
     if f.q:
         term = f.q.strip()[:100]
-        like = f"%{term.replace('%', '').replace('_', '')}%"
-        norm = f"%{normalize_name(term)}%"
-        conds = [Transaction.description.ilike(like),
-                 exists().where(Party.id == Transaction.party_id, Party.name_normalized.like(norm)),
+        like, norm = contains_pattern(term), contains_pattern(normalize_name(term))
+        conds = [Transaction.description.ilike(like, escape="\\"),
+                 exists().where(Party.id == Transaction.party_id, Party.name_normalized.like(norm, escape="\\")),
                  exists().where(TransactionItem.transaction_id == Transaction.id,
-                                TransactionItem.description.ilike(like))]
+                                TransactionItem.description.ilike(like, escape="\\"))]
         digits = term.lstrip("#")
         if digits.isdigit():
             conds.append(cast(Transaction.seq, String) == digits)
@@ -654,7 +658,7 @@ async def get_detail(ctx: Ctx, txn_id: uuid.UUID) -> TxnDetailOut:
                               debit_baisa=jl.debit_baisa, credit_baisa=jl.credit_baisa)
                for jl, a, kind in (await db.execute(
                    select(JournalLine, Account, JournalEntry.kind).join(Account, Account.id == JournalLine.account_id)
-                   .join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
+                   .join(JournalEntry, ENTRY_ON)
                    .where(JournalEntry.transaction_id == txn.id).order_by(JournalEntry.created_at, Account.code))).all()]
     oi = (await db.execute(select(OpenItem).where(OpenItem.transaction_id == txn.id))).scalar_one_or_none()
     received = await _allocations(ctx, PaymentAllocation.open_item_id == oi.id) if oi else []

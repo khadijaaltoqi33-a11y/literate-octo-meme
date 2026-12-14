@@ -9,7 +9,7 @@
 ------------------------------------------------------------------- */
 :root {
   --brand: #124c40;
-  --primary: #168568;
+  --primary: #127a5e;   /* 4.9:1 on the cream background (WCAG AA for small text) */
   --primary-hover: #12715a;
   --primary-fg: #ffffff;
   --mint: #e8f5ef;
@@ -20,7 +20,7 @@
   --muted-bg: #f1efe7;
   --border: #e3e1d8;
   --accent: #c7a66b;
-  --accent-ink: #8a6d3b;
+  --accent-ink: #7d6233;   /* 5.2:1 on the gold badge background */
   --accent-bg: #fff4dc;
   --danger: #b4442f;
   --danger-bg: #fdf0ec;

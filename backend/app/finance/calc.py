@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 
-from app.core.money import MoneyError
+from app.core.money import PLAIN_DECIMAL, MoneyError
 
 ZERO = Decimal(0)
 HUNDRED = Decimal(100)
@@ -27,6 +27,8 @@ def parse_qty(value: str | int | Decimal) -> Decimal:
         raise MoneyError("float quantities are not accepted")
     if isinstance(value, str):
         s = value.strip().translate(str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789."))
+        if not PLAIN_DECIMAL.fullmatch(s) or "," in s or not any(ch.isdigit() for ch in s):
+            raise MoneyError(f"invalid quantity: {value!r}")
         try:
             q = Decimal(s)
         except InvalidOperation as e:

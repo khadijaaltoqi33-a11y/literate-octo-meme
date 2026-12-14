@@ -18,7 +18,7 @@ import { Money } from "@/components/ui/money";
 import { useI18n } from "@/lib/i18n";
 
 const SWATCHES = [
-  ["Deep Emerald", "#124C40", "زمردي عميق"], ["Primary Green", "#168568", "أخضر أساسي"], ["Soft Mint", "#E8F5EF", "نعناعي ناعم"],
+  ["Deep Emerald", "#124C40", "زمردي عميق"], ["Primary Green", "#127A5E", "أخضر أساسي"], ["Soft Mint", "#E8F5EF", "نعناعي ناعم"],
   ["Warm Ivory", "#F8F7F2", "عاجي دافئ"], ["Muted Gold", "#C7A66B", "ذهبي هادئ"], ["Dark Charcoal", "#182522", "فحمي داكن"],
 ];
 

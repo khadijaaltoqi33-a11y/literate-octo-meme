@@ -7,6 +7,7 @@ cd "$ROOT/backend"
 .venv/bin/python -m pytest -q
 cd "$ROOT/frontend"
 pnpm -s exec tsc --noEmit
+pnpm -s test
 pnpm -s lint
 pnpm -s build >/dev/null
-echo "frontend: typecheck, lint, build OK"
+echo "frontend: unit tests, typecheck, lint, build OK"

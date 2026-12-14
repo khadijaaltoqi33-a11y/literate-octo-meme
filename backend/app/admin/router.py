@@ -26,6 +26,7 @@ from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.errors import AppError
 from app.core.money import parse_omr
+from app.core.text import contains_pattern, like_escape
 from app.models import (
     AppSetting,
     AuditLog,
@@ -147,7 +148,8 @@ async def users(q: str = "", role: str | None = None, status: str | None = None,
     stmt = select(User, Organization.name_ar, Organization.name_en).outerjoin(
         Organization, Organization.id == User.organization_id)
     if q:
-        stmt = stmt.where(or_(User.email.ilike(f"%{q}%"), User.full_name.ilike(f"%{q}%")))
+        stmt = stmt.where(or_(User.email.ilike(contains_pattern(q), escape="\\"),
+                                 User.full_name.ilike(contains_pattern(q), escape="\\")))
     if role:
         stmt = stmt.where(User.role == role)
     if status:
@@ -215,7 +217,7 @@ async def patch_user(user_id: uuid.UUID, data: UserPatch, a: ACtx = Depends(perm
 async def businesses(q: str = "", a: ACtx = Depends(perm("businesses.read"))) -> dict:
     stmt = select(Business).order_by(Business.created_at.desc())
     if q:
-        stmt = stmt.where(Business.name.ilike(f"%{q}%"))
+        stmt = stmt.where(Business.name.ilike(contains_pattern(q), escape="\\"))
     rows = (await a.db.execute(stmt.limit(300))).scalars().all()
     counts = {r.business_id: r for r in (await a.db.execute(text("SELECT * FROM admin_business_counts()"))).all()}
     subs = {s.business_id: s for s in (await a.db.execute(select(Subscription).where(
@@ -403,9 +405,9 @@ async def audit_log(action: str = "", actor: str = "", since_days: int = Query(3
     stmt = select(AuditLog, User.email, User.role).outerjoin(User, User.id == AuditLog.actor_user_id).where(
         AuditLog.occurred_at >= since)
     if action:
-        stmt = stmt.where(AuditLog.action.ilike(f"{action}%"))
+        stmt = stmt.where(AuditLog.action.ilike(f"{like_escape(action[:64])}%", escape="\\"))
     if actor:
-        stmt = stmt.where(User.email.ilike(f"%{actor}%"))
+        stmt = stmt.where(User.email.ilike(contains_pattern(actor), escape="\\"))
     total = (await a.db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = (await a.db.execute(stmt.order_by(AuditLog.occurred_at.desc()).limit(limit).offset(offset))).all()
     full = a.user.role == "admin"

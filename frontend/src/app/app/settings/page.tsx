@@ -9,6 +9,7 @@ import { useToggleLocale } from "@/components/layout/preference-toggles";
 import { useCurrentBusiness } from "@/lib/use-business";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { AccountPrivacy } from "@/components/account/account-privacy";
 
 export default function SettingsPage() {
   const { m, locale } = useI18n();
@@ -61,6 +62,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent><Button variant="danger" onClick={() => void logout()}><LogOut />{m.auth.logout}</Button></CardContent>
         </Card>
+        {!user.is_demo && <AccountPrivacy />}
       </div>
     </div>
   );

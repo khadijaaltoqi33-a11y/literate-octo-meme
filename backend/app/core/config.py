@@ -84,6 +84,12 @@ class Settings(BaseSettings):
     def _no_demo_in_production(self) -> "Settings":
         if self.demo_mode and self.app_env == "production":
             raise ValueError("DEMO_MODE must not be enabled when APP_ENV=production")
+        if self.app_env == "production":
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true when APP_ENV=production (session cookies over HTTPS only)")
+            origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+            if not origins or any(o == "*" or not o.startswith("https://") for o in origins):
+                raise ValueError("CORS_ORIGINS must list explicit https:// origins when APP_ENV=production")
         return self
 
     @property

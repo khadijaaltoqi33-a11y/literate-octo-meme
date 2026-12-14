@@ -124,7 +124,11 @@ async def login(db: AsyncSession, data: LoginIn, request: Request, response: Res
         await db.commit()
         raise AppError(423, "account_locked", "تم إيقاف الدخول مؤقتاً بعد محاولات فاشلة، حاول بعد 15 دقيقة",
                        "Too many failed attempts; try again in 15 minutes")
-    if user.status != "active":
+    if user.status == "pending_deletion" and ok:
+        # signing in during the 7-day grace period cancels the deletion request (SECURITY.md §14)
+        from app.auth.account import cancel_deletion_on_login
+        await cancel_deletion_on_login(db, user, request)
+    elif user.status != "active":
         raise INVALID_CREDENTIALS
     if not ok:
         user.failed_login_count += 1

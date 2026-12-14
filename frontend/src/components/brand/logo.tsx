@@ -30,7 +30,7 @@ export function Logo({ className, markClassName, inverted = false }: { className
         دَفْتَر
       </span>
       <span className={cn("rounded-md border px-1.5 font-display text-xs font-semibold leading-5",
-        inverted ? "border-accent/70 text-accent" : "border-accent text-accent-ink")}>AI</span>
+        inverted ? "border-[#d9be8a]/80 text-[#d9be8a]" : "border-accent text-accent-ink")}>AI</span>
     </span>
   );
 }

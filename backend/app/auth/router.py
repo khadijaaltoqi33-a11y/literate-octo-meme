@@ -1,8 +1,11 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, Request, Response
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.service import audit
-from app.auth import service
+from app.auth import account, service
 from app.auth.deps import get_current_user
 from app.auth.schemas import LocaleIn, LoginIn, RegisterIn, UserOut
 from app.core.config import get_settings
@@ -68,3 +71,45 @@ async def set_locale(data: LocaleIn, request: Request, user: User = Depends(get_
 async def my_activity(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> list[dict]:
     rows = await service.recent_activity(db, user)
     return [{"action": r.action, "occurred_at": r.occurred_at.isoformat()} for r in rows]
+
+
+# ---------------------------------------------------------------------------------- account rights (§14)
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=1, max_length=128)
+
+
+class DeleteAccountIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    confirm: str = Field(max_length=20)
+
+
+@router.post("/password", status_code=204)
+@limiter.limit("5/minute")
+async def change_password(request: Request, response: Response, data: PasswordChangeIn,
+                          user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Change the password. Every other session is signed out; this device gets a fresh session."""
+    await account.change_password(db, user, data.current_password, data.new_password, request, response)
+    response.status_code = 204
+    return response
+
+
+@router.get("/me/export")
+@limiter.limit("5/minute")
+async def export_me(request: Request, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Everything this account owns, as a ZIP (JSON + CSV)."""
+    data = await account.export_account(db, user, request)
+    name = f"dafter-export-{date.today().isoformat()}.zip"
+    return Response(data, media_type="application/zip", headers={"content-disposition": f'attachment; filename="{name}"'})
+
+
+@router.post("/me/delete")
+@limiter.limit("3/minute")
+async def delete_me(request: Request, response: Response, data: DeleteAccountIn,
+                    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict:
+    """Request deletion: sessions and share links end now; everything is purged after 7 days unless the owner
+    signs in again. Requires the password and the word DELETE."""
+    if data.confirm != "DELETE":
+        from app.core.errors import AppError
+        raise AppError(422, "confirmation_required", "اكتب DELETE لتأكيد حذف الحساب", "Type DELETE to confirm")
+    return await account.request_deletion(db, user, data.password, request, response)

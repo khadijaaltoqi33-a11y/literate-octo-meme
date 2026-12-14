@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useA } from "@/messages/ai";
 import { useF } from "@/messages/finance";
 import { IntelCard } from "@/components/intel/cards";
+import { safeLink } from "@/lib/intel";
 
 type Num = number;
 const n = (v: unknown) => Number(v ?? 0) as Num;
@@ -406,7 +407,7 @@ export function ResultCard({ card }: { card: Card }) {
       return (
         <div data-testid="card-upgrade" className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent-bg/60 px-3 py-2 text-xs text-accent-ink">
           <Sparkles className="size-3.5 shrink-0" />{a.upgrade.body}
-          <Link href={String(c.link ?? "/app/subscription")} className="ms-auto font-semibold underline underline-offset-4">{a.upgrade.cta}</Link>
+          <Link href={typeof c.link === "string" && safeLink(c.link) === c.link ? c.link : "/app/subscription"} className="ms-auto font-semibold underline underline-offset-4">{a.upgrade.cta}</Link>
         </div>
       );
     default:

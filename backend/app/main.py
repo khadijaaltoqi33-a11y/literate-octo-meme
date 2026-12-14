@@ -18,7 +18,7 @@ from app.businesses.router import router as businesses_router
 from app.core.config import get_settings
 from app.core.db import dispose_engine, get_sessionmaker
 from app.core.errors import install_error_handlers
-from app.core.http import CSRFMiddleware, RequestContextMiddleware
+from app.core.http import BodySizeLimitMiddleware, CSRFMiddleware, RequestContextMiddleware
 from app.core.logging import configure_logging, log
 from app.core.ratelimit import limiter
 from app.demo.router import router as demo_router
@@ -66,6 +66,7 @@ def create_app() -> FastAPI:
                        allow_methods=["GET", "POST", "PATCH", "DELETE"],
                        allow_headers=["content-type", "x-csrf-token", "x-request-id"])
     app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(BodySizeLimitMiddleware)   # outermost: refuse oversized bodies before anything reads them
 
     @app.get("/health", tags=["health"])
     async def health() -> dict:

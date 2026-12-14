@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.audit.service import audit
 from app.core.money import parse_omr
-from app.core.text import normalize_name
+from app.core.text import contains_pattern, normalize_name
 from app.finance.calc import pct
 from app.finance.deps import Ctx
 from app.finance.schemas import (
@@ -60,9 +60,9 @@ async def list_products(ctx: Ctx, q: str | None, category: str | None, include_a
     if category:
         stmt = stmt.where(Product.category == category)
     if q:
-        norm = f"%{normalize_name(q)[:100]}%"
-        stmt = stmt.where(Product.name_normalized.like(norm) | exists().where(
-            ProductAlias.product_id == Product.id, ProductAlias.alias_normalized.like(norm)))
+        norm = contains_pattern(normalize_name(q))
+        stmt = stmt.where(Product.name_normalized.like(norm, escape="\\") | exists().where(
+            ProductAlias.product_id == Product.id, ProductAlias.alias_normalized.like(norm, escape="\\")))
     rows = list((await ctx.db.execute(stmt.order_by(Product.archived_at.is_not(None), Product.name))).scalars())
     al = await _aliases(ctx, [p.id for p in rows])
     return [_product_out(p, al.get(p.id, [])) for p in rows]
@@ -241,7 +241,7 @@ async def list_parties(ctx: Ctx, kind: str | None, q: str | None, with_balance: 
     if kind in ("customer", "supplier"):
         stmt = stmt.where(Party.kind.in_((kind, "both")))
     if q:
-        stmt = stmt.where(Party.name_normalized.like(f"%{normalize_name(q)[:100]}%"))
+        stmt = stmt.where(Party.name_normalized.like(contains_pattern(normalize_name(q)), escape="\\"))
     rows = list((await ctx.db.execute(stmt.order_by(Party.name))).scalars())
     bal = await _balances(ctx, [p.id for p in rows])
     out = [_party_out(p, bal.get(p.id)) for p in rows]

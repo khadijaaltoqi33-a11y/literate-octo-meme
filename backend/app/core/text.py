@@ -19,3 +19,13 @@ def clean_text(value: str | None, max_len: int) -> str:
     """Trim, collapse whitespace, drop control characters. Rejects markup characters upstream (schemas)."""
     s = "".join(ch for ch in (value or "") if ch in "\n\t" or unicodedata.category(ch)[0] != "C")
     return s.strip()[:max_len]
+
+
+def like_escape(value: str) -> str:
+    """Escape LIKE wildcards so user text matches literally (use with `escape="\\\\"`)."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def contains_pattern(value: str, max_len: int = 100) -> str:
+    """`%text%` with the user's wildcards escaped."""
+    return f"%{like_escape(value.strip()[:max_len])}%"
