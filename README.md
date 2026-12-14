@@ -110,6 +110,20 @@ scripts/    db-setup.sh · dev.sh · seed-demo.sh · test.sh · e2e.sh
 docs/       المتطلبات، المعمارية، قاعدة البيانات، الوكيل، الأمن، التصميم، الخطة، لقطات الشاشة
 ```
 
+## أسهل طريقة: VS Code (Dev Container) أو GitHub Codespaces
+المشروع يحوي `.devcontainer/` يجهّز كل شيء تلقائياً: PostgreSQL 16، Python (uv)، Node 22 + pnpm، ملف `.env` بأسرار عشوائية،
+الترحيلات، والبيانات التجريبية. **لا تحتاج تثبيت أي شيء غير VS Code** (ومع Codespaces لا تحتاج حتى Docker).
+
+- **Codespaces (بدون أي تثبيت):** في صفحة المستودع على GitHub: **Code ← Codespaces ← Create codespace on main**، أو من VS Code
+  بإضافة *GitHub Codespaces*. انتظر انتهاء التجهيز (~5–10 دقائق أول مرة).
+- **على جهازك:** ثبّت Docker Desktop وإضافة *Dev Containers* في VS Code، افتح مجلد المشروع، ثم اختر **Reopen in Container**.
+
+بعد التجهيز: **Terminal ← Run Task ← «تشغيل دفتر»** (أو `bash scripts/dev.sh`)، ثم افتح المنفذ 3000 من تبويب **Ports** وانتقل إلى `/demo`.
+كلمة مرور الحسابات التجريبية في `.env` (`DEMO_ACCOUNT_PASSWORD`).
+
+> ملف `.devcontainer` مكتوب وفُحص جزئياً (توليد `.env` وعنوان Codespaces)، لكن **لم تُبنَ الحاوية فعلياً** في بيئة التطوير لأن
+> تنزيل الصور محجوب فيها. إن فشل التجهيز، أرسل رسالة الخطأ من نافذة *Creation log*.
+
 ## التشغيل محلياً (بدون Docker)
 المتطلبات: Python 3.12+ مع `uv`، Node 22 مع `pnpm`، PostgreSQL 16 (الخادم).
 

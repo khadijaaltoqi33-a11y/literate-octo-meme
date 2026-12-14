@@ -1,0 +1,24 @@
+{
+  // DAFTER AI development container: VS Code "Dev Containers" (local Docker) or GitHub Codespaces.
+  // Everything (PostgreSQL 16, Python via uv, Node 22 + pnpm, demo data) is prepared by setup.sh.
+  "name": "DAFTER AI",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "containerEnv": {
+    "PGDATA_DIR": "/home/vscode/dafter-pg"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [3000, 8000],
+  "portsAttributes": {
+    "3000": { "label": "DAFTER (web)", "onAutoForward": "openBrowser" },
+    "8000": { "label": "DAFTER API", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "charliermarsh.ruff", "dbaeumer.vscode-eslint", "bradlc.vscode-tailwindcss"]
+    }
+  },
+  "hostRequirements": { "cpus": 2, "memory": "4gb" }
+}

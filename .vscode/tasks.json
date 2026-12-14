@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "تشغيل دفتر",
+      "detail": "Start PostgreSQL, the API (:8000) and the web app (:3000)",
+      "type": "shell",
+      "command": "bash scripts/dev.sh",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "إعادة البيانات التجريبية",
+      "detail": "Regenerate the fictional demo businesses' data",
+      "type": "shell",
+      "command": "bash scripts/seed-demo.sh --reset",
+      "problemMatcher": []
+    },
+    {
+      "label": "الاختبارات",
+      "detail": "Backend + frontend checks (scripts/test.sh)",
+      "type": "shell",
+      "command": "bash scripts/test.sh",
+      "problemMatcher": []
+    }
+  ]
+}

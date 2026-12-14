@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
   // Cache Components is disabled on purpose: almost every page is per-user and the root layout reads the
   // locale cookie to set <html dir>. See docs/ARCHITECTURE.md (ADR-12).
   cacheComponents: false,
+  // GitHub Codespaces serves the dev server at https://<name>-3000.app.github.dev (see .devcontainer).
+  allowedDevOrigins: ["*.app.github.dev"],
   // Standalone output is used by the Docker image only (NEXT_OUTPUT=standalone).
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
