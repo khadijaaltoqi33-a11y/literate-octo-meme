@@ -66,7 +66,8 @@ def settings_out(s: MonitorSettings) -> dict:
 
 # ------------------------------------------------------------------------------------------ forecast / health
 @router.get("/forecast")
-async def forecast(horizon: int = Query(6), ctx: Ctx = Depends(business_ctx)) -> dict:
+@limiter.limit("30/minute")
+async def forecast(request: Request, horizon: int = Query(6), ctx: Ctx = Depends(business_ctx)) -> dict:  # noqa: ARG001
     if horizon not in service.HORIZONS:
         raise AppError(422, "invalid_horizon", "مدة التوقع يجب أن تكون 3 أو 6 أو 12 شهراً",
                        "Horizon must be 3, 6 or 12 months")
@@ -76,7 +77,8 @@ async def forecast(horizon: int = Query(6), ctx: Ctx = Depends(business_ctx)) ->
 
 
 @router.get("/health")
-async def health(ctx: Ctx = Depends(business_ctx)) -> dict:
+@limiter.limit("30/minute")
+async def health(request: Request, ctx: Ctx = Depends(business_ctx)) -> dict:  # noqa: ARG001
     out = await service.health_overview(ctx)
     await ctx.db.commit()
     return out

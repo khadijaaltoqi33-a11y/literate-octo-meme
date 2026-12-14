@@ -342,6 +342,53 @@ async def test_job_isolates_businesses(client, client2):
     assert ar["evidence"]["top"][0]["name"] == "زبون ثاني"
 
 
+async def test_product_demand_forecast_reports_quantities_not_money(client):
+    base, _ = await setup(client)
+    p = (await client.post(f"{base}/products", json={"name": "حلوى", "price": "2", "unit_cost": "1"})).json()
+    qty = [10, 12, 14, 10, 12, 14]                     # six complete months, sales in every month
+    for k, q in zip(range(6, 0, -1), qty, strict=True):
+        await txn(client, base, type="sale", txn_date=month(k), payment_method="cash",
+                  items=[{"product_id": p["id"], "quantity": str(q)}])
+    f = (await client.get(f"{base}/intel/forecast?horizon=3")).json()
+    (row,) = f["products"]
+    assert row["status"] == "adequate" and row["total_qty"] == "72.000"
+    ev = row["evaluation"]
+    assert "mae_baisa" not in ev and "naive_mae_baisa" not in ev and "rmse_baisa" not in ev
+    # hand check: the backtest picks the method with the lowest MAE among the candidates; MA3 on this saw-tooth
+    # series predicts 12 every time from month 4 on -> errors |10-12|, |12-12|, |14-12| over the last 3 points
+    assert ev["backtest_points"] == 3
+    assert row["method"] == "moving_average_3" and ev["mae_qty"] == "1.333" and row["points"][0]["qty"] == "12"
+
+
+async def test_job_reports_partial_when_some_businesses_fail(client, client2, monkeypatch):
+    base, cats = await setup(client)
+    await steady_business(client, base, cats, months=3)
+    base2, _ = await setup(client2, email="b3@example.com", name="مشروع يفشل")
+    bad = base2.rsplit("/", 1)[1]
+    real = jobs.JOBS["daily_monitor"]
+
+    async def flaky(ctx, day):
+        if str(ctx.business_id) == bad:
+            raise RuntimeError("simulated failure")
+        return await real(ctx, day)
+
+    monkeypatch.setitem(jobs.JOBS, "daily_monitor", flaky)
+    r = await jobs.run_job("daily_monitor", TODAY)
+    assert r["status"] == "partial" and r["businesses"] == 1 and r["errors"] == 1
+    # a partial run is not "done": the next tick retries it; dedupe keeps the retry from duplicating anything
+    monkeypatch.setitem(jobs.JOBS, "daily_monitor", real)
+    before = len(await recs(client, base, "all"))
+    r2 = await jobs.run_job("daily_monitor", TODAY)
+    assert r2["status"] == "ok" and r2["businesses"] == 2
+    assert len(await recs(client, base, "all")) == before
+
+
+async def test_forecast_and_health_are_rate_limited(client):
+    base, _ = await setup(client)
+    codes = [(await client.get(f"{base}/intel/health")).status_code for _ in range(31)]
+    assert codes[:30] == [200] * 30 and codes[30] == 429
+
+
 # ------------------------------------------------------------------------------------------ health
 async def test_health_indicator_from_ledger(client):
     base, cats = await setup(client)

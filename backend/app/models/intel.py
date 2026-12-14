@@ -35,7 +35,7 @@ REC_STATUSES = ("new", "seen", "done", "dismissed", "resolved")
 REC_CONFIDENCE = ("high", "medium", "low")
 FEEDBACK = ("useful", "not_useful")
 FEEDBACK_REASONS = ("wrong_data", "not_relevant", "already_known", "unclear", "other")
-JOB_STATUSES = ("running", "ok", "error", "skipped")
+JOB_STATUSES = ("running", "ok", "partial", "error", "skipped")
 
 
 def _bid() -> Mapped[uuid.UUID]:

@@ -132,6 +132,14 @@ test("health indicator with components, history and disclaimer; grounded insight
     }
   }
   await shot(page, "06-ask-products", false);
+  await expect(page.getByTestId("ask-arabic-only")).toHaveCount(0);
+  // One assistant conversation is reused per business per browser session (not one per visit).
+  const conv = await page.evaluate((b) => sessionStorage.getItem(`dafter:insights-conv:/businesses/${b}`), id);
+  expect(conv).toBeTruthy();
+  await page.reload();
+  await page.getByTestId("ask-q-0").click();
+  await expect(page.getByTestId("ask-answer").getByTestId("card-status")).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate((b) => sessionStorage.getItem(`dafter:insights-conv:/businesses/${b}`), id)).toBe(conv);
 });
 
 test("new business: no forecast and no health score are invented from insufficient data", async ({ page }) => {
@@ -228,4 +236,17 @@ test("English and mobile layouts render without horizontal overflow (demo data)"
   await expect(page.getByText("Cash flow & forecasts")).toBeVisible();
   await expect(page.getByTestId("limitations")).toContainText("not AI models");
   await shot(page, "13-forecast-en");
+
+  // English chips send the canonical Arabic question, so every one reaches its approved tool.
+  await page.goto("/app/insights");
+  await expect(page.getByTestId("ask-arabic-only")).toBeVisible();
+  for (const [i, card] of [[0, "card-status"], [1, "card-profit-drivers"], [2, "card-products"], [3, "card-expense-reduction"],
+    [4, "card-price-review"], [5, "card-liquidity"]] as const) {
+    await page.getByTestId(`ask-q-${i}`).click();
+    await expect(page.getByTestId("ask-answer").getByTestId(card)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("ask-answer")).not.toContainText("didn't fully understand");
+  }
+  await page.waitForTimeout(800);
+  await page.addStyleTag({ content: "header{position:static !important}" }); // keep the sticky top bar off the element shot
+  await page.getByTestId("ask-insights").screenshot({ path: `${SHOTS}/14-insights-ask-en.png` });
 });

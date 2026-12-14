@@ -185,6 +185,7 @@ S = قبل الخصم، D = الخصم، T = الإجمالي، P = المدفو
 **job_runs** (عام، غير مرتبط بمستأجر):
 - الأعمدة: `id`, `job_name`, `run_key`, `status`, `started_at`, `finished_at`, `businesses`, `stats JSONB`, `error`.
 - قيد فريد `uq_job_runs_once (job_name, run_key)`.
+- `status` ∈ `running`, `ok`, `partial`, `error`, `skipped` (قيد `ck_job_runs_status`؛ أُضيفت `partial` في الترحيل `0005_job_partial_status`، والتراجع عنه يحوّل `partial` إلى `ok`).
 
 **الأمان:**
 - `FORCE ROW LEVEL SECURITY` على `recommendations` و`monitor_settings`: `business_id = app_business_id()`.

@@ -26,7 +26,7 @@ function Insights() {
     <div className="space-y-4" data-testid="insights-page">
       <header className="space-y-1">
         <h1 className="text-2xl font-bold text-brand">{m.nav.insights}</h1>
-        <p className="max-w-3xl text-sm text-muted">{t.rec.subtitle}</p>
+        <p className="max-w-3xl text-sm text-muted">{t.page.subtitle}</p>
         {isDemo && <Badge variant="gold" data-testid="demo-label"><FlaskConical />{t.demo}</Badge>}
       </header>
       <HealthSection />

@@ -169,10 +169,11 @@ const ar = {
     weekly: "ملخص أسبوعي", monthly: "تقرير صحة شهري", minSev: "أرسل إشعاراً للتنبيهات من مستوى",
     save: "حفظ الإعدادات", saved: "تم حفظ الإعدادات", ownerOnly: "",
   },
+  page: { subtitle: "صحة مشروعك، وتنبيهاته، وإجابات أسئلتك — كلها محسوبة من سجلاتك." },
   ask: {
     title: "اسأل عن مشروعك", subtitle: "إجابات محسوبة بالكود من دفترك عبر أدوات معتمدة فقط.",
     questions: ["كيف وضع مشروعي هذا الشهر؟", "ليش الأرباح انخفضت؟", "أي منتج يحقق أعلى ربح؟", "كيف أقدر أقلل المصاريف؟", "هل أحتاج أرفع سعر المنتج؟", "هل عندي مشكلة في السيولة؟"],
-    placeholder: "أو اكتب سؤالك…", ask: "اسأل", openChat: "تابع في المساعد",
+    placeholder: "أو اكتب سؤالك…", ask: "اسأل", openChat: "تابع في المساعد", arabicOnly: "",
   },
   notif: {
     title: "الإشعارات", empty: "لا توجد إشعارات جديدة.", markAll: "تعليم الكل كمقروء", viewAll: "كل التنبيهات",
@@ -369,10 +370,12 @@ const en: Dict = {
     weekly: "Weekly summary", monthly: "Monthly health report", minSev: "Send notifications for alerts from level",
     save: "Save settings", saved: "Settings saved", ownerOnly: "",
   },
+  page: { subtitle: "Your business health, alerts and answers to your questions — all computed from your records." },
   ask: {
     title: "Ask about your business", subtitle: "Answers computed in code from your ledger, through approved tools only.",
     questions: ["How is my business doing this month?", "Why did profit drop?", "Which product makes the most profit?", "How can I reduce expenses?", "Do I need to raise a product's price?", "Do I have a liquidity problem?"],
-    placeholder: "Or type your question…", ask: "Ask", openChat: "Continue in assistant",
+    placeholder: "Or type your question… (in Arabic)", ask: "Ask", openChat: "Continue in assistant",
+    arabicOnly: "The buttons above work in English. Free-typed questions are currently understood in Arabic only (Omani dialect); answers are shown in English.",
   },
   notif: {
     title: "Notifications", empty: "No new notifications.", markAll: "Mark all as read", viewAll: "All alerts",

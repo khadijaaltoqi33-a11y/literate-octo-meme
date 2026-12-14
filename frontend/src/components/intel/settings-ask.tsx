@@ -14,7 +14,7 @@ import { ResultCard } from "@/components/ai/cards";
 import { streamChat, type Message } from "@/lib/ai";
 import { api } from "@/lib/api";
 import { baisaToOmr, omrToBaisa, useBiz } from "@/lib/finance";
-import type { MonitorSettings } from "@/lib/intel";
+import { INSIGHT_QUESTIONS_AR, type MonitorSettings } from "@/lib/intel";
 import { useIntelT } from "@/messages/intel";
 
 // ------------------------------------------------------------------------------------------------ alert settings
@@ -93,18 +93,25 @@ export function AskInsights() {
   const { t, locale } = useIntelT();
   const { base } = useBiz();
   const errText = useErrorText();
-  const [conv, setConv] = React.useState<string | null>(null);
+  // One conversation per business per browser session (not a new one on every visit).
+  const key = base ? `dafter:insights-conv:${base}` : null;
+  const [conv, setConvState] = React.useState<string | null>(null);
+  const setConv = (id: string) => { setConvState(id); if (key) sessionStorage.setItem(key, id); };
   const [text, setText] = React.useState("");
   const [busy, setBusy] = React.useState<string | null>(null);
   const [answer, setAnswer] = React.useState<{ q: string; m: Message } | null>(null);
 
-  async function ask(question: string) {
-    if (!base || !question.trim()) return;
-    setBusy(question);
+  /** `shown` is what the user sees; `sent` is what the engine receives (the canonical Arabic form for the buttons). */
+  async function ask(shown: string, sent = shown) {
+    if (!base || !sent.trim()) return;
+    setBusy(shown);
+    const send = (c: string | null) => streamChat(base, { message: sent.trim(), conversation_id: c, channel: "text", lang: locale }, () => undefined);
     try {
-      const r = await streamChat(base, { message: question.trim(), conversation_id: conv, channel: "text", lang: locale }, () => undefined);
+      // a conversation remembered from an earlier visit may have been deleted in the assistant: start a new one then
+      const known = conv ?? (key ? sessionStorage.getItem(key) : null);
+      const r = await send(known).catch((e) => { if (known && e?.status === 404) return send(null); throw e; });
       setConv(r.conversation_id);
-      setAnswer({ q: question.trim(), m: r.message });
+      setAnswer({ q: shown.trim(), m: r.message });
       setText("");
     } catch (e) {
       toast.error(errText(e));
@@ -122,13 +129,14 @@ export function AskInsights() {
       <CardContent className="space-y-3">
         <div className="flex flex-wrap gap-2">
           {t.ask.questions.map((qq, i) => (
-            <Chip key={qq} onClick={() => ask(qq)} disabled={!!busy} className="min-h-9 px-3 text-xs" data-testid={`ask-q-${i}`}>{qq}</Chip>
+            <Chip key={qq} onClick={() => ask(qq, INSIGHT_QUESTIONS_AR[i])} disabled={!!busy} className="min-h-9 px-3 text-xs" data-testid={`ask-q-${i}`}>{qq}</Chip>
           ))}
         </div>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
           <Input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder={t.ask.placeholder} data-testid="ask-input" />
           <Button type="submit" loading={!!busy && busy === text} disabled={!!busy || !text.trim()}><Send />{t.ask.ask}</Button>
         </form>
+        {t.ask.arabicOnly && <p className="text-xs text-muted" data-testid="ask-arabic-only">{t.ask.arabicOnly}</p>}
         {busy && <Skeleton className="h-28" />}
         {answer && !busy && (
           <div data-testid="ask-answer" className="rounded-2xl bg-muted-bg/40 p-3">

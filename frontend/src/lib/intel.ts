@@ -22,9 +22,14 @@ export type HistMonth = {
   net_profit_baisa: number; cash_in_baisa: number; cash_out_baisa: number; net_cash_baisa: number; transactions: number;
 };
 export type CashPoint = { month: string; balance: number; pessimistic: number; optimistic: number; inflow: number; outflow: number };
+/** Product demand errors are quantities (decimal strings), not money. */
+export type QtyEvaluation = {
+  backtest_points: number; mae_qty: string; rmse_qty: string; wape_pct: string | null; naive_mae_qty: string;
+  skill_vs_naive_pct: string | null; selection_bias_note: boolean;
+};
 export type ProductFc = {
   product_id: string; name: string; months_with_sales: number; last_6_active: number; total_qty: string;
-  status: Sufficiency; method: string | null; evaluation: Evaluation | null;
+  status: Sufficiency; method: string | null; evaluation: QtyEvaluation | null;
   points: { month: string; qty: string; low: string; high: string }[];
 };
 export type Forecast = {
@@ -80,6 +85,13 @@ export type Notif = {
 };
 
 export const HORIZONS = [3, 6, 12] as const;
+
+/** The six insight questions in the form the (Arabic) understanding engine is tested on. The UI shows them in the
+ * user's language but always sends this text, so the buttons work in English too. */
+export const INSIGHT_QUESTIONS_AR = [
+  "كيف وضع مشروعي هذا الشهر؟", "ليش الأرباح انخفضت؟", "أي منتج يحقق أعلى ربح؟", "كيف أقدر أقلل المصاريف؟",
+  "هل أحتاج أرفع سعر المنتج؟", "هل عندي مشكلة في السيولة؟",
+] as const;
 export const FEEDBACK_REASONS = ["wrong_data", "not_relevant", "already_known", "unclear", "other"] as const;
 
 export function useForecast(horizon: number) {

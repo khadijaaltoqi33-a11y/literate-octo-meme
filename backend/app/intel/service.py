@@ -135,7 +135,13 @@ async def product_demand(ctx: Ctx, h: History, horizon: int) -> list[dict]:
             row.update(status="insufficient")
         else:
             fc = F.forecast_series([int(q * 1000) for q in qty], horizon)   # milli-units, integer arithmetic
-            row.update(status=fc.status, method=fc.method, evaluation=fc.evaluation,
+            ev = fc.evaluation
+            if ev:  # the series is in milli-units: report errors as quantities, never as money
+                ev = {"backtest_points": ev["backtest_points"], "mae_qty": str(Decimal(ev["mae_baisa"]) / 1000),
+                      "rmse_qty": str(Decimal(ev["rmse_baisa"]) / 1000), "wape_pct": ev["wape_pct"],
+                      "naive_mae_qty": str(Decimal(ev["naive_mae_baisa"]) / 1000),
+                      "skill_vs_naive_pct": ev["skill_vs_naive_pct"], "selection_bias_note": ev["selection_bias_note"]}
+            row.update(status=fc.status, method=fc.method, evaluation=ev,
                        points=[{"month": m, "qty": str(Decimal(x["value"]) / 1000), "low": str(Decimal(x["low"]) / 1000),
                                 "high": str(Decimal(x["high"]) / 1000)} for m, x in zip(fut, fc.points, strict=False)])
         out.append(row)

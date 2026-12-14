@@ -109,7 +109,9 @@ async def run_job(job: str, d: date | None = None, force: bool = False) -> dict:
     async with sm() as db:
         run = await db.get(JobRun, run_id)
         assert run is not None
-        run.status = "error" if totals["errors"] and not totals["businesses"] else "ok"
+        # ok: every business processed · partial: some failed (retried on the next scheduler tick; dedupe makes
+        # re-processing safe) · error: none succeeded
+        run.status = ("ok" if not totals["errors"] else "partial" if totals["businesses"] else "error")
         run.finished_at = datetime.now(UTC)
         run.businesses = totals["businesses"]
         run.stats = totals

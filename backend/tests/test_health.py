@@ -6,7 +6,7 @@ async def test_health(client):
 async def test_ready_checks_database_and_migration(client):
     r = await client.get("/health/ready")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "database": "ok", "migration": "0004"}
+    assert r.json() == {"status": "ok", "database": "ok", "migration": "0005"}
 
 
 async def test_security_headers(client):
