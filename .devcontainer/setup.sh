@@ -47,10 +47,19 @@ for v in 4 6; do
   code=$(curl -$v -s -o /dev/null -w "%{http_code}" --max-time 8 https://files.pythonhosted.org/ 2>/dev/null) || true
   echo "    network check (IPv$v) files.pythonhosted.org -> ${code:-000} (000 = no connection)"
 done
-export UV_HTTP_TIMEOUT=180 UV_CONCURRENT_DOWNLOADS=2
-retry() { for i in 1 2 3 4; do "$@" && return 0; echo "    attempt $i failed, retrying in $((i * 10))s..."; sleep $((i * 10)); done; return 1; }
-(cd backend && retry uv sync -q)
-(cd frontend && retry pnpm install --silent)
+export UV_HTTP_TIMEOUT=180 UV_HTTP_CONNECT_TIMEOUT=60 UV_HTTP_RETRIES=8 UV_CONCURRENT_DOWNLOADS=2
+retry() { local n=$1; shift; for i in $(seq 1 "$n"); do "$@" && return 0; echo "    attempt $i failed, retrying in $((i * 10))s..."; sleep $((i * 10)); done; return 1; }
+python_deps() {
+  (cd backend && retry 2 uv sync -q) && return 0
+  # Fallback: pip (different HTTP client, sequential downloads) with the exact versions pinned in uv.lock.
+  echo "    uv could not download the packages; falling back to pip with the same pinned versions..."
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-pip >/dev/null || true
+  (cd backend && uv export --frozen --no-hashes --no-emit-project -q -o /tmp/dafter-requirements.txt \
+    && rm -rf .venv && python3 -m venv .venv \
+    && retry 3 .venv/bin/pip install -q --retries 10 --timeout 120 -r /tmp/dafter-requirements.txt)
+}
+python_deps
+(cd frontend && retry 4 pnpm install --silent)
 
 echo "==> [5/6] Database + migrations"
 bash scripts/db-setup.sh
