@@ -61,6 +61,7 @@ function LoginForm() {
         {m.auth.noAccount} <Link href="/register" className="font-semibold text-primary hover:underline">{m.auth.createOne}</Link>
       </p>
       <p className="mt-8 text-center text-xs text-muted/80" dir="auto">{m.auth.demoHint}</p>
+      <p className="mt-2 text-center text-xs"><Link href="/demo" className="text-primary hover:underline" data-testid="login-demo-link">{m.auth.demoTour}</Link></p>
     </div>
   );
 }

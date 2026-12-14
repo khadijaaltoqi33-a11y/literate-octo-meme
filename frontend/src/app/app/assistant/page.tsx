@@ -12,6 +12,8 @@ import { Chip } from "@/components/ui/misc";
 import { ResultCard, TxnPreview } from "@/components/ai/cards";
 import { SpeakButton, VoiceInput } from "@/components/ai/voice";
 import { useFlags } from "@/lib/portals";
+import { demoEvent } from "@/lib/demo";
+import { LivePulse } from "@/components/demo/live-pulse";
 import { api } from "@/lib/api";
 import { streamChat, type AiStatus, type Conversation, type ConversationDetail, type Engine, type Message, type StepEvent, type StepKey, type TxnPreviewCard } from "@/lib/ai";
 import { useBiz } from "@/lib/finance";
@@ -52,6 +54,7 @@ function Assistant() {
     const d = await api<ConversationDetail>(`${base}/ai/conversations/${id}`);
     setConvId(id);
     setMessages(d.messages);
+    return d;
     // keep the open conversation in the URL so a reload (or a shared tab) restores it
     if (new URLSearchParams(window.location.search).get("c") !== id) window.history.replaceState(null, "", `/app/assistant?c=${id}`);
   }, [base]);
@@ -70,7 +73,10 @@ function Assistant() {
       const res = await streamChat(base, { message: msg, conversation_id: convId, channel, lang: locale },
         (e) => setSteps((s) => ({ ...s, [e.key]: e.status })));
       setEngine(res.engine);
-      await load(res.conversation_id);
+      const conv = await load(res.conversation_id);
+      // report what really happened to the guided demo (if running): a preview to confirm, or an answer
+      const last = conv?.messages.filter((x) => x.role === "assistant").at(-1);
+      if (last) demoEvent(last.cards.some((c) => c.kind === "txn_preview") ? "preview" : "answered");
       qc.invalidateQueries({ queryKey: ["ai-convs", base] });
     } catch (e) {
       setError((e as { message_for?: (l: "ar" | "en") => string }).message_for?.(locale) ?? a.error);
@@ -99,10 +105,17 @@ function Assistant() {
     }
   }, [sp, base, send, router]);
 
+  React.useEffect(() => {
+    const on = (e: Event) => { void send((e as CustomEvent<string>).detail); };
+    window.addEventListener("dafter:assistant-send", on);
+    return () => window.removeEventListener("dafter:assistant-send", on);
+  }, [send]);
+
   async function onActionChanged(saved?: { seq: number; id: string }) {
     if (convId) await load(convId);
     if (saved) {
       toast.success(fmt(a.preview.saved, { seq: saved.seq }));
+      demoEvent("saved");
       // dashboard, transactions, parties, products: everything derived from the ledger
       qc.invalidateQueries({ predicate: (q) => !["me", "ai-status", "ai-convs"].includes(String(q.queryKey[0])) });
     }
@@ -196,7 +209,8 @@ function Assistant() {
       </section>
 
       {/* activity */}
-      <aside className="space-y-4">
+      <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+        <LivePulse />
         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm" data-testid="activity-panel">
           <p className="mb-3 font-display text-sm font-semibold text-brand">{a.activity.title}</p>
           {Object.keys(steps).length === 0 && !busy ? <p className="text-xs text-muted">{a.activity.idle}</p> : (

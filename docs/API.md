@@ -230,6 +230,15 @@
 `PATCH/POST/PUT` (admin فقط): `users/{id}`, `businesses/{id}`, `organizations`, `organizations/{id}/license`, `plans/{code}`, `subscriptions/{business_id}`, `feedback/{rec_id}/review`, `flags/{key}`, `settings/{key}`.
 كل طلب يُسجَّل (`admin.viewed` للقراءة، `admin.*` للتعديل، `security.admin_forbidden` للمحاولات المرفوضة). المدير لا يرى سجلات المشاريع المالية (بيانات وصفية وأعداد فقط)؛ الدعم يرى البريد والهاتف مقنّعين.
 
+## وضع العرض (المرحلة 6) — يعمل فقط مع `DEMO_MODE=true`
+`DEMO_MODE` معطّل افتراضياً، والإعدادات ترفض تفعيله مع `APP_ENV=production`. عند التعطيل تعيد كل نقاط هذا القسم `404 demo_disabled`، ما عدا `status`.
+
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/api/v1/demo/status` | عام. `{enabled:false}`، أو `{enabled:true, profiles:[…], institutional:[…]}` بالمشاريع الثلاثة ومؤشراتها. |
+| POST | `/api/v1/demo/start` | `{account: "umsalem"\|"aisha"\|"maryam"\|"financier"\|"analyst"}`. يتطلب CSRF، وبحد 30/دقيقة.<ul><li>حساب خارج القائمة (مثل admin) يعيد 422.</li><li>إن لم يكن الحساب وهمياً وبالدور المتوقع ونشطاً يعيد `404 demo_account_missing`.</li><li>ينشئ جلسة عادية ويُدقق `auth.demo_login`.</li></ul> |
+| POST | `/api/v1/businesses/{business_id}/demo/reset` | `{confirm:"RESET"}` إلزامي (وإلا `422 confirmation_required`). للمالك فقط، وبحد 5/دقيقة.<ul><li>مشروع غير تجريبي يعيد `403 not_demo_business`.</li><li>يحذف بيانات هذا المشروع ثم يعيد توليدها حتمياً ويشغّل التحليل.</li><li>يُدقق `demo.reset_requested` و`demo.reset`.</li><li>يعيد `{transactions, recommendations}`.</li></ul> |
+
 ## رموز الأخطاء المالية
 | الحالة | الرموز |
 |---|---|

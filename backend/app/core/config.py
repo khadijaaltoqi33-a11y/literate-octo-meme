@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     passport_signing_key: SecretStr | None = None
     public_app_url: str = "http://localhost:3000"   # printed in passport PDFs for the verification page
     scheduler_enabled: bool = False   # in-process scheduled analysis jobs (one runner via advisory lock)
+    # ---- Phase 6. Guided judge demonstration: one-click sign-in to the FICTIONAL demo accounts (never the
+    # administrator) and a confirmed reset of a demo business. Off by default; refused when APP_ENV=production.
+    demo_mode: bool = False
 
     @field_validator("jwt_secret")
     @classmethod
@@ -76,6 +79,12 @@ class Settings(BaseSettings):
         if len(v.get_secret_value()) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters")
         return v
+
+    @model_validator(mode="after")
+    def _no_demo_in_production(self) -> "Settings":
+        if self.demo_mode and self.app_env == "production":
+            raise ValueError("DEMO_MODE must not be enabled when APP_ENV=production")
+        return self
 
     @property
     def active_db_name(self) -> str:

@@ -44,16 +44,15 @@ class Profile:
 
 PROFILES: dict[str, Profile] = {
     "sweets_bakery": Profile(
-        products=[("حلوى عمانية (علبة)", "4.500", "1.900", "حلويات"), ("كيك زعفران", "12.000", "5.200", "كيك"),
-                  ("لقيمات (صحن)", "2.000", "0.700", "حلويات"), ("خبز رخال (ربطة)", "1.500", "0.450", "مخبوزات"),
-                  ("تورتة مناسبات", "25.000", "11.000", "كيك")],
+        products=[("حلوى عمانية (علبة)", "4.500", "2.400", "حلويات"), ("كيك زعفران", "12.000", "3.400", "كيك"),
+                  ("لقيمات (صحن)", "2.000", "0.900", "حلويات"), ("خبز رخال (ربطة)", "1.500", "0.700", "مخبوزات"),
+                  ("تورتة مناسبات", "25.000", "13.500", "كيك")],
         customers=["أم أحمد", "بيت الشيخ سعيد", "قاعة الأفراح", "مدرسة إبراء", "نورة البلوشية"],
-        suppliers=["مؤسسة الطحين الذهبي", "سوق إبراء المركزي"], sales_per_day=1.6, qty=(1, 6), credit_share=0.18,
+        suppliers=["مؤسسة الطحين الذهبي", "سوق إبراء المركزي"], sales_per_day=1.6, qty=(1, 6), credit_share=0.26,
         bank_share=0.35, purchase_ratio=1.04,
-        monthly=[("utilities", "6.500", "cash"), ("telecom", "15.000", "bank_transfer")],
-        occasional=[("packaging", "3-12", "علب وأكياس تغليف"), ("transport", "2-8", "توصيل طلبات"),
-                    ("marketing", "5-20", "إعلان إنستغرام")],
-        capital="300", drawings="120-200", peak_months=(3, 4, 6, 12)),
+        monthly=[("utilities", "6.500", "cash"), ("telecom", "15.000", "bank_transfer"), ("wages", "90.000", "cash")],
+        occasional=[("transport", "2-8", "توصيل طلبات"), ("marketing", "5-20", "إعلان إنستغرام")],
+        capital="300", drawings="650-900", peak_months=(3, 4, 6, 12)),
     "small_store": Profile(
         products=[("أرز (كيس 5 كجم)", "3.200", "2.650", "مواد غذائية"), ("ماء (كرتون)", "1.100", "0.800", "مشروبات"),
                   ("حليب (علبة)", "0.950", "0.760", "ألبان"), ("منظف غسيل", "2.400", "1.850", "منظفات"),
@@ -67,7 +66,7 @@ PROFILES: dict[str, Profile] = {
                     ("transport", "5-15", "نقل بضاعة")],
         capital="1500", drawings="250-400", peak_months=(3, 4, 9)),
     "handicrafts": Profile(
-        products=[("سلة سعف كبيرة", "9.000", "3.100", "سلال"), ("حصير سعف", "15.000", "6.000", "مفروشات"),
+        products=[("سلة سعف كبيرة", "9.000", "2.200", "سلال"), ("حصير سعف", "15.000", "6.000", "مفروشات"),
                   ("مكبة تراثية", "6.500", "2.300", "هدايا"), ("ورشة تعليم السعفيات", "20.000", "0", "خدمات")],
         customers=["متجر الهدايا بمسقط", "فندق الواحة", "معرض بدية التراثي"],
         suppliers=["مزارع النخيل ببدية"], sales_per_day=0.7, qty=(1, 4), credit_share=0.25, bank_share=0.5,
@@ -95,7 +94,7 @@ PROFILES: dict[str, Profile] = {
                     ("wages", "20-60", "عمالة موسمية")],
         capital="800", drawings="100-250", peak_months=(7, 8, 10)),
     "perfume_incense": Profile(
-        products=[("بخور فاخر (علبة)", "7.500", "2.800", "بخور"), ("دهن عود (تولة)", "18.000", "8.500", "عطور"),
+        products=[("بخور فاخر (علبة)", "7.500", "2.100", "بخور"), ("دهن عود (تولة)", "18.000", "8.500", "عطور"),
                   ("مخمرية", "4.000", "1.300", "عطور"), ("طقم هدايا", "22.000", "9.000", "هدايا")],
         customers=["محل الهدايا بدماء", "أم خالد", "زبونة واتساب"], suppliers=["تاجر العود", "مطبعة العلب"],
         sales_per_day=1.1, qty=(1, 3), credit_share=0.15, bank_share=0.55, purchase_ratio=1.04,
@@ -267,4 +266,78 @@ async def generate(ctx: Ctx, category: str, *, months: int = 12) -> int:
             month = day.month
             await db.commit()
     await db.commit()
+    by_name = {spec[0]: pid for (pid, _, _), spec in zip(pids, prof.products, strict=True)}
+    made += await _story(ctx, category, parties, by_name, bal, end)
+    await db.commit()
+    return made
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Demonstration storylines for the three featured judge profiles (fixed amounts, dates relative to today), so the
+# guided demo always has something real for the monitor to find. Everything is still created through the normal
+# transaction service and tagged source=demo.
+FEATURED = ("sweets_bakery", "perfume_incense", "handicrafts")
+
+
+def _month_start(d: date, back: int) -> date:
+    m = d.replace(day=1)
+    for _ in range(back):
+        m = (m - timedelta(days=1)).replace(day=1)
+    return m
+
+
+async def _story(ctx: Ctx, category: str, parties: dict[str, uuid.UUID],
+                 products: dict[str, uuid.UUID], bal: dict[str, int], end: date) -> int:
+    from app.models import MonitorSettings
+
+    made = 0
+
+    async def txn(d: date, key: str, **body) -> None:
+        nonlocal made
+        data = TxnIn(txn_date=d, idempotency_key=f"demo-story-{ctx.business_id.hex[:8]}-{key}", allow_duplicate=True,
+                     **body)
+        await create_transaction(ctx, data, source="demo", commit=False)
+        made += 1
+
+    cats = {c.key: c.id for c in (await ctx.db.execute(select(Category).where(
+        Category.business_id == ctx.business_id))).scalars() if c.key}
+    if category == "sweets_bakery":
+        # Expense increase: packaging ~6 OMR a month, then the supplier raised prices last month (~24.5 OMR).
+        for back in range(5, 1, -1):
+            await txn(_month_start(end, back).replace(day=10), f"pack-{back}", type="expense", amount="6.000",
+                      category_id=str(cats["packaging"]), payment_method="cash", description="علب وأكياس تغليف")
+        last = _month_start(end, 1)
+        for day, amount, i in ((5, "9.000", 1), (15, "8.500", 2), (24, "7.000", 3)):
+            await txn(last.replace(day=day), f"pack-1-{i}", type="expense", amount=amount,
+                      category_id=str(cats["packaging"]), payment_method="cash",
+                      description="علب تغليف — المورد رفع السعر")
+        # Receivable: a wedding order on credit, unpaid for 48 days.
+        await txn(end - timedelta(days=48), "wedding", type="sale", party_id=str(parties["قاعة الأفراح"]),
+                  items=[{"product_id": str(products["تورتة مناسبات"]), "quantity": "4"}], payment_method="credit",
+                  paid="0", description="طلب حفل زواج — آجل")
+    elif category == "handicrafts":
+        # Receivable: a hotel order of mats on credit, unpaid for 40 days.
+        await txn(end - timedelta(days=40), "hotel", type="sale", party_id=str(parties["فندق الواحة"]),
+                  items=[{"product_id": str(products["حصير سعف"]), "quantity": "8"}], payment_method="credit",
+                  paid="0", description="طلبية فندق الواحة — آجل")
+    elif category == "perfume_incense":
+        # Cash-flow risk: today most available money went into stock before the Eid season; the owner's
+        # low-cash alert threshold is 150 OMR.
+        sup = str(parties["تاجر العود"])
+        if bal["bank"] > 100_000:
+            amount = (bal["bank"] - 25_000) // 1000 * 1000
+            await txn(end, "oud-bank", type="purchase", amount=_omr(amount), party_id=sup,
+                      payment_method="bank_transfer", description="شراء دهن عود بالجملة استعداداً لموسم الأعياد")
+        if bal["cash"] > 100_000:
+            amount = (bal["cash"] - 40_000) // 1000 * 1000
+            await txn(end, "oud-cash", type="purchase", amount=_omr(amount), party_id=sup, payment_method="cash",
+                      description="مواد خام للبخور (دفعة نقدية)")
+        await txn(end, "oud-credit", type="purchase", amount="180.000", party_id=sup, payment_method="credit",
+                  paid="0", description="باقي طلبية العود — آجل للمورد")
+        st = (await ctx.db.execute(select(MonitorSettings).where(
+            MonitorSettings.business_id == ctx.business_id))).scalar_one_or_none()
+        if st is None:
+            st = MonitorSettings(business_id=ctx.business_id)
+            ctx.db.add(st)
+        st.low_cash_baisa = 150_000
     return made

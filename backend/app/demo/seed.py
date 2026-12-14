@@ -82,25 +82,59 @@ def demo_email(local: str) -> str:
 
 DEMO_TABLES = ["payment_allocations", "payments", "open_items", "journal_lines", "journal_entries", "transaction_items",
                "transactions", "product_aliases", "products", "parties", "categories", "accounts"]
+# Everything a demonstration can create for a business, children first. Finance tables come last.
+DEMO_ACTIVITY_TABLES = ["share_access_log", "info_requests", "share_grants", "passports", "ai_tool_executions",
+                        "ai_pending_actions", "ai_messages", "ai_conversations", "notifications", "recommendations",
+                        "monitor_settings", "subscriptions"]
 
 
-async def purge_demo_finance() -> int:
-    """Delete financial records of is_demo businesses ONLY (maintenance role; ledger purge flag set locally)."""
+async def purge_demo_finance(business_ids: list[uuid.UUID] | None = None) -> int:
+    """Delete the records of is_demo businesses ONLY (all of them, or the given ones that are demo): financial
+    records, AI conversations, recommendations, passports and shares. Maintenance role; ledger purge flag set
+    locally. Users, businesses, memberships and the audit trail of the reset itself are kept."""
     eng = create_async_engine(get_settings().dsn("migrator"))
     async with eng.begin() as c:
-        ids = (await c.execute(text("SELECT id FROM businesses WHERE is_demo"))).scalars().all()
+        ids = (await c.execute(text("SELECT id FROM businesses WHERE is_demo AND (:all OR id = ANY(:only))"),
+                               {"all": business_ids is None, "only": list(business_ids or [])})).scalars().all()
         if ids:
             await c.execute(text("SELECT set_config('app.allow_purge', 'on', true)"))
+            p = {"ids": list(ids)}
+            for t in DEMO_ACTIVITY_TABLES:
+                await c.execute(text(f"DELETE FROM {t} WHERE business_id = ANY(:ids)"), p)  # noqa: S608
+            await c.execute(text("DELETE FROM consent_records WHERE business_id = ANY(:ids) "
+                                 "AND consent_type = 'share_grant'"), p)
             for t in DEMO_TABLES:
-                await c.execute(text(f"DELETE FROM {t} WHERE business_id = ANY(:ids)"), {"ids": list(ids)})  # noqa: S608
+                await c.execute(text(f"DELETE FROM {t} WHERE business_id = ANY(:ids)"), p)  # noqa: S608
             await c.execute(text("DELETE FROM audit_logs WHERE business_id = ANY(:ids) AND target_type IN "
-                                 "('transaction','product','party','category')"), {"ids": list(ids)})
+                                 "('transaction','product','party','category')"), p)
     await eng.dispose()
     return len(ids)
 
 
-async def seed_finance() -> list[tuple[str, str, str]]:
+async def populate(ctx, category: str) -> dict:
+    """Generate the synthetic history of one demo business, ensure its demonstration plan, then run the same
+    analysis the scheduler runs (so recommendations exist from the first visit)."""
     from app.demo.finance import generate
+    from app.finance.transactions import today_muscat
+    from app.intel import monitor
+    from app.platform.plans import start_trial
+
+    if (await ctx.db.execute(select(Subscription).where(Subscription.business_id == ctx.business_id))
+            ).scalar_one_or_none() is None:
+        await start_trial(ctx.db, ctx.business_id, is_demo=True)
+        await ctx.db.commit()
+    n = await generate(ctx, category)
+    stats: dict = {"transactions": n}
+    if n:
+        t = today_muscat()
+        stats["recommendations"] = (await monitor.run_monitor(ctx, t, "scheduled")).get("created", 0)
+        await monitor.run_weekly(ctx, t)
+        await monitor.run_monthly(ctx, t)
+        await ctx.db.commit()
+    return stats
+
+
+async def seed_finance() -> list[tuple[str, str, str]]:
     from app.finance.deps import open_business
 
     out = []
@@ -111,9 +145,9 @@ async def seed_finance() -> list[tuple[str, str, str]]:
                 if not b.is_demo:
                     continue
                 ctx = await open_business(db, user, b.id)
-                n = await generate(ctx, b.category)
-                if n:
-                    out.append((user.email or "", "transactions", f"{b.name}: {n}"))
+                st = await populate(ctx, b.category)
+                if st["transactions"]:
+                    out.append((user.email or "", "transactions", f"{b.name}: {st['transactions']}"))
     await dispose_engine()
     return out
 

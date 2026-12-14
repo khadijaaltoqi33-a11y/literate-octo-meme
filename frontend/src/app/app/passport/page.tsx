@@ -1,4 +1,5 @@
 "use client";
+import { demoEvent } from "@/lib/demo";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -105,6 +106,7 @@ function Generator({ overview, onGenerated }: { overview?: PassportOverview; onG
       qc.invalidateQueries({ queryKey: ["passport", id] });
       onGenerated(p.id);
       toast.success(fmt(t.pp.generated, { v: p.version }));
+      demoEvent("passport");
     },
   });
   const insufficient = gen.error instanceof ApiError && gen.error.body.code === "passport_insufficient_data";

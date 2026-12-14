@@ -94,7 +94,7 @@ const ar = {
       no_revenue: "لا توجد إيرادات", need_3_months: "يحتاج 3 أشهر", need_4_months: "يحتاج 4 أشهر",
       no_previous_base: "لا توجد فترة سابقة للمقارنة", need_2_months_cash: "يحتاج شهرين", no_history: "لا يوجد تاريخ",
     } as Record<string, string>,
-    weight: "الوزن {w}٪", strengths: "نقاط القوة", risks: "المخاطر", improvements: "أولويات التحسين", none: "لا شيء",
+    weight: "الوزن {w}٪", strengths: "نقاط القوة", risks: "المخاطر", improvements: "أولويات التحسين", none: "لا شيء ضمن مكونات المؤشر — راجع التنبيهات أدناه",
     improve: {
       profitability: "راجع تسعير المنتجات منخفضة الهامش والمصاريف الأعلى.",
       revenue_stability: "نوّع قنوات البيع أو خطط للأشهر الضعيفة مسبقاً.",
@@ -295,7 +295,7 @@ const en: Dict = {
       no_revenue: "No revenue", need_3_months: "Needs 3 months", need_4_months: "Needs 4 months",
       no_previous_base: "No previous period to compare", need_2_months_cash: "Needs 2 months", no_history: "No history",
     },
-    weight: "Weight {w}%", strengths: "Strengths", risks: "Risks", improvements: "Improvement priorities", none: "None",
+    weight: "Weight {w}%", strengths: "Strengths", risks: "Risks", improvements: "Improvement priorities", none: "None among the score components — see the alerts below",
     improve: {
       profitability: "Review pricing of low-margin products and your largest expenses.",
       revenue_stability: "Diversify sales channels or plan ahead for weak months.",

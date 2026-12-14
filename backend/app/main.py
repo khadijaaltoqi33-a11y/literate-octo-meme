@@ -21,6 +21,7 @@ from app.core.errors import install_error_handlers
 from app.core.http import CSRFMiddleware, RequestContextMiddleware
 from app.core.logging import configure_logging, log
 from app.core.ratelimit import limiter
+from app.demo.router import router as demo_router
 from app.econ.router import router as econ_router
 from app.finance.router import router as finance_router
 from app.intel.router import router as intel_router
@@ -94,6 +95,7 @@ def create_app() -> FastAPI:
     app.include_router(econ_router)
     app.include_router(admin_router)
     app.include_router(portals.router)
+    app.include_router(demo_router)
     return app
 
 

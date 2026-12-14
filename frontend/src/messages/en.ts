@@ -18,7 +18,7 @@ const en: Messages = {
     f2t: "Exact numbers", f2d: "All calculations in baisa by verified code — never guesses.",
     f3t: "A record that opens financing", f3d: "Share your financial passport only with your consent.",
     designSystem: "Design system",
-    phaseNote: "Foundation release (Phase 1): accounts, sign-up and onboarding work; financial features are coming.",
+    phaseNote: "Hackathon demonstration release — North Al Sharqiyah, Oman",
   },
   auth: {
     loginTitle: "Welcome back", loginSub: "Sign in to continue with your business",
@@ -31,6 +31,7 @@ const en: Messages = {
     acceptTerms: "I accept the terms of use", acceptPrivacy: "I accept the privacy policy and processing of my data to provide the service",
     logout: "Sign out", sessionExpired: "Session expired, please sign in again",
     demoHint: "Demo accounts end with @demo.dafter.example",
+    demoTour: "Guided judge demo →",
     errors: {
       nameMin: "Enter your name (2+ characters)", emailInvalid: "Invalid email", phoneInvalid: "Invalid Omani phone number",
       passwordMin: "Password must be at least 10 characters", identifierRequired: "Enter your email or phone",

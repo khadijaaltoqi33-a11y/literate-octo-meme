@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, MessagesSquare, ShieldCheck } from "lucide-react";
+import { BadgeCheck, MessagesSquare, ShieldCheck, Sparkles } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,7 @@ import { homeFor, useAuth } from "@/components/auth/auth-provider";
 import { useI18n } from "@/lib/i18n";
 
 export default function Landing() {
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
   useEffect(() => { if (user) router.replace(homeFor(user)); }, [user, router]);
@@ -38,6 +38,7 @@ export default function Landing() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg"><Link href="/register">{m.landing.start}</Link></Button>
             <Button asChild size="lg" variant="secondary"><Link href="/login">{m.landing.login}</Link></Button>
+            <Button asChild size="lg" variant="gold" data-testid="landing-demo"><Link href="/demo"><Sparkles />{locale === "ar" ? "تجربة الحكام (عرض توضيحي)" : "Judge demo"}</Link></Button>
           </div>
         </section>
         <section className="mt-16 grid gap-4 md:grid-cols-3">
