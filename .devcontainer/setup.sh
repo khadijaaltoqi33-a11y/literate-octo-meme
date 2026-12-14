@@ -37,9 +37,11 @@ if [ -n "${CODESPACE_NAME:-}" ]; then
   echo "    Codespaces origin allowed: ${url}"
 fi
 
-echo "==> [4/6] Python and Node dependencies"
-(cd backend && uv sync -q)
-(cd frontend && pnpm install --silent)
+echo "==> [4/6] Python and Node dependencies (retries on slow networks)"
+export UV_HTTP_TIMEOUT=180 UV_CONCURRENT_DOWNLOADS=4
+retry() { for i in 1 2 3 4; do "$@" && return 0; echo "    attempt $i failed, retrying in $((i * 10))s..."; sleep $((i * 10)); done; return 1; }
+(cd backend && retry uv sync -q)
+(cd frontend && retry pnpm install --silent)
 
 echo "==> [5/6] Database + migrations"
 bash scripts/db-setup.sh
