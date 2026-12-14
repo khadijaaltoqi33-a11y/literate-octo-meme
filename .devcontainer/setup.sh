@@ -38,7 +38,16 @@ if [ -n "${CODESPACE_NAME:-}" ]; then
 fi
 
 echo "==> [4/6] Python and Node dependencies (retries on slow networks)"
-export UV_HTTP_TIMEOUT=180 UV_CONCURRENT_DOWNLOADS=4
+# Some containers resolve IPv6 addresses but cannot route IPv6; uv then times out instead of falling back to IPv4.
+# Prefer IPv4 in address resolution (standard glibc setting, harmless where IPv6 works).
+if ! grep -q "^precedence ::ffff:0:0/96 100" /etc/gai.conf 2>/dev/null; then
+  echo "precedence ::ffff:0:0/96 100" | sudo tee -a /etc/gai.conf >/dev/null
+fi
+for v in 4 6; do
+  code=$(curl -$v -s -o /dev/null -w "%{http_code}" --max-time 8 https://files.pythonhosted.org/ 2>/dev/null) || true
+  echo "    network check (IPv$v) files.pythonhosted.org -> ${code:-000} (000 = no connection)"
+done
+export UV_HTTP_TIMEOUT=180 UV_CONCURRENT_DOWNLOADS=2
 retry() { for i in 1 2 3 4; do "$@" && return 0; echo "    attempt $i failed, retrying in $((i * 10))s..."; sleep $((i * 10)); done; return 1; }
 (cd backend && retry uv sync -q)
 (cd frontend && retry pnpm install --silent)
