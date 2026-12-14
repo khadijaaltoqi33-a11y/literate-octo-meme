@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     ai_chat_rate_limit: str = "30/minute"
     ai_voice_rate_limit: str = "10/minute"
     ai_action_ttl_minutes: int = 15
+    # ---- Phase 5. The passport signing key may be set explicitly; otherwise it is derived (HMAC) from JWT_SECRET
+    # with a fixed label, so it is never hard-coded and differs per deployment.
+    passport_signing_key: SecretStr | None = None
+    public_app_url: str = "http://localhost:3000"   # printed in passport PDFs for the verification page
     scheduler_enabled: bool = False   # in-process scheduled analysis jobs (one runner via advisory lock)
 
     @field_validator("jwt_secret")

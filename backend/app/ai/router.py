@@ -25,6 +25,7 @@ from app.core.logging import log
 from app.core.ratelimit import limiter
 from app.finance.deps import Ctx, business_ctx, open_business
 from app.models import AIConversation, AIMessage, AIPendingAction, User
+from app.platform.config import require_flag
 
 router = APIRouter(prefix="/api/v1/businesses/{business_id}/ai", tags=["ai"])
 status_router = APIRouter(prefix="/api/v1/ai", tags=["ai"])
@@ -138,6 +139,8 @@ async def chat(request: Request, business_id: uuid.UUID, data: ChatIn, stream: b
                ctx: Ctx = Depends(business_ctx)):
     """Streams NDJSON: {"type":"step",...} events (activity panel), then one {"type":"result",...}.
     With ?stream=false returns {"steps": [...], "result": {...}} in one JSON body."""
+    if data.channel == "voice":
+        await require_flag(ctx.db, "ai_voice")
     if data.conversation_id:
         conv_id = (await _conversation(ctx, data.conversation_id)).id
     else:
@@ -211,7 +214,8 @@ async def edit(action_id: uuid.UUID, data: EditIn, ctx: Ctx = Depends(business_c
 @router.post("/voice/transcribe")
 @limiter.limit(lambda: get_settings().ai_voice_rate_limit)
 async def transcribe(request: Request, audio: UploadFile = File(...), lang: str = Form("ar"),  # noqa: ARG001
-                     ctx: Ctx = Depends(business_ctx)):  # noqa: ARG001 - auth + tenant
+                     ctx: Ctx = Depends(business_ctx)):
+    await require_flag(ctx.db, "ai_voice")
     raw = await audio.read(speech.MAX_AUDIO_BYTES + 1)
     try:
         ct = speech.validate_audio(raw, audio.content_type)

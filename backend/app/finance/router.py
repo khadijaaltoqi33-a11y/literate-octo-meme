@@ -16,7 +16,7 @@ from sqlalchemy import select
 from app.core.money import parse_omr
 from app.finance import calc, catalog, io, reports
 from app.finance import transactions as svc
-from app.finance.deps import Ctx, business_ctx, owner_only
+from app.finance.deps import Ctx, business_ctx
 from app.finance.schemas import (
     CategoryIn,
     CategoryOut,
@@ -36,12 +36,12 @@ from app.finance.schemas import (
     TxnPage,
     VoidIn,
 )
-from app.models import Business, User
+from app.models import Business
 from app.models.finance import TXN_TYPES
+from app.platform.plans import require_feature
 from app.reports.pdf import build_pdf
 
 router = APIRouter(prefix="/api/v1/businesses/{business_id}", tags=["finance"])
-pricing_router = APIRouter(prefix="/api/v1/pricing", tags=["pricing"])
 
 
 # ============================================================================================ categories
@@ -238,7 +238,7 @@ async def dashboard(period: reports.PeriodKey = "month", date_from: date | None 
 
 @router.get("/reports/pdf")
 async def report_pdf(period: reports.PeriodKey = "month", date_from: date | None = None, date_to: date | None = None,
-                     lang: Literal["ar", "en"] = "ar", ctx: Ctx = Depends(business_ctx)):
+                     lang: Literal["ar", "en"] = "ar", ctx: Ctx = Depends(require_feature("reports_advanced"))):
     dash = await reports.dashboard(ctx, period, date_from, date_to)
     txns = await svc.iter_all(ctx, svc.TxnFilters(date_from=date.fromisoformat(dash.period["from"]),
                                                   date_to=date.fromisoformat(dash.period["to"])))
@@ -260,9 +260,9 @@ def _outcome(o: calc.PriceOutcome) -> dict:
             "break_even_qty": o.break_even_qty, "break_even_reason": o.break_even_reason}
 
 
-@pricing_router.post("/calculate", response_model=PricingOut)
-async def calculate_price(data: PricingIn, user: User = Depends(owner_only)):  # noqa: ARG001 - owners only
-    """Deterministic pricing assistant (no AI involved). All costs in OMR strings; results in baisa."""
+@router.post("/pricing/calculate", response_model=PricingOut)
+async def calculate_price(data: PricingIn, ctx: Ctx = Depends(require_feature("smart_pricing"))):  # noqa: ARG001
+    """Deterministic pricing assistant (no AI involved; Professional plan). Costs in OMR strings; results in baisa."""
     inp = calc.PricingInput(
         raw_materials=parse_omr(data.raw_materials), packaging=parse_omr(data.packaging), labor=parse_omr(data.labor),
         delivery=parse_omr(data.delivery), operating=parse_omr(data.operating), overhead=parse_omr(data.overhead),

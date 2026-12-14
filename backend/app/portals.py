@@ -9,7 +9,7 @@ from app.models import User
 router = APIRouter(prefix="/api/v1/portals", tags=["portals"])
 
 PORTAL_ROLES = {"owner": ("owner",), "financier": ("financier",), "economy": ("econ_analyst",),
-                "admin": ("admin",)}
+                "admin": ("admin", "support")}
 
 
 def _make(portal: str):

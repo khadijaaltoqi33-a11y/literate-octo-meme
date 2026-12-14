@@ -22,6 +22,7 @@ const ar = {
     rules: "الوضع الأساسي: محرك قواعد حتمي (بدون نموذج لغوي)",
     rulesShort: "قواعد حتمية", llm: "نموذج لغوي", llmVia: "نموذج لغوي عبر {p}",
   },
+  upgrade: { body: "هذا التحليل المتقدم متاح في الخطة الاحترافية. تسجيل المعاملات والأسئلة الأساسية متاحة دائماً.", cta: "عرض الخطط" },
   notice: {
     llm_unavailable: "النموذج اللغوي غير متاح الآن؛ تم الرد بالوضع الأساسي (قواعد حتمية).",
     llm_rejected: "رفضت ضوابط الأمان مخرجات النموذج (أرقام غير موجودة في رسالتك)؛ تم الرد بالوضع الأساسي.",
@@ -111,6 +112,7 @@ const en: typeof ar = {
   suggestions: ar.suggestions,
   mode: { rules: "Basic mode: deterministic rules engine (no language model)", rulesShort: "Deterministic rules",
     llm: "Language model", llmVia: "Language model via {p}" },
+  upgrade: { body: "This advanced analysis is available on the Professional plan. Recording and basic questions are always available.", cta: "See plans" },
   notice: {
     llm_unavailable: "The language model is unavailable; answered in basic (rules) mode.",
     llm_rejected: "Safety checks rejected the model output (amounts not in your message); answered in basic mode.",

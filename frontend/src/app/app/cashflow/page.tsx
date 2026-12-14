@@ -5,6 +5,7 @@ import * as React from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, CalendarRange, CheckCircle2, FlaskConical, Info, ShieldAlert } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { GateNotice, isGate } from "@/components/p5/upgrade";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Chip, Skeleton } from "@/components/ui/misc";
@@ -55,8 +56,8 @@ export default function CashflowPage() {
         )}
       </div>
 
-      {q.isError && <Alert variant="danger">{errText(q.error)}</Alert>}
-      {!d ? <Skeleton className="h-96" /> : <Body d={d} metric={metric} setMetric={setMetric} />}
+      {q.isError && (isGate(q.error) ? <GateNotice error={q.error} /> : <Alert variant="danger">{errText(q.error)}</Alert>)}
+      {!d ? (q.isError ? null : <Skeleton className="h-96" />) : <Body d={d} metric={metric} setMetric={setMetric} />}
       {d && <p className="text-xs text-muted">{fmt(t.fc.asOf, { d: d.as_of })} · {locale === "ar" ? "توقيت مسقط" : "Muscat time"}</p>}
     </div>
   );

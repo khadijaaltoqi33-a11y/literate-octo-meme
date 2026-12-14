@@ -4,6 +4,7 @@ import * as React from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { HeartPulse, ShieldCheck, TrendingDown, TrendingUp, Wrench } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { GateNotice, isGate } from "@/components/p5/upgrade";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
@@ -30,8 +31,8 @@ export function HealthSection() {
         <CardDescription>{t.hl.subtitle}{h?.as_of_month && <> · {fmt(t.hl.asOf, { m: monthLabel(h.as_of_month, locale) })}</>}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {q.isError && <Alert variant="danger">{errText(q.error)}</Alert>}
-        {!h ? <Skeleton className="h-48" /> : h.status === "insufficient" ? <Insufficient h={h} /> : <Ok h={h} />}
+        {q.isError && (isGate(q.error) ? <GateNotice error={q.error} /> : <Alert variant="danger">{errText(q.error)}</Alert>)}
+        {!h ? (q.isError ? null : <Skeleton className="h-48" />) : h.status === "insufficient" ? <Insufficient h={h} /> : <Ok h={h} />}
         <p className="flex items-start gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted" data-testid="health-disclaimer">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />{t.hl.disclaimer}
         </p>

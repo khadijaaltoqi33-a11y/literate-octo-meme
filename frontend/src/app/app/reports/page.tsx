@@ -13,6 +13,9 @@ import { Kpi, PeriodFilter, periodQuery, usePeriod, useErrorText } from "@/compo
 import { api, apiDownload } from "@/lib/api";
 import { useBiz, type Dashboard } from "@/lib/finance";
 import { useF } from "@/messages/finance";
+import { useP5 } from "@/messages/p5";
+import { planRequired } from "@/lib/portals";
+import { useRouter } from "next/navigation";
 
 type LedgerCheck = {
   debit_baisa: number; credit_baisa: number; balanced: boolean; unbalanced_entries: number;
@@ -23,6 +26,8 @@ export default function ReportsPage() {
   const { f, locale } = useF();
   const { base, isDemo } = useBiz();
   const errText = useErrorText();
+  const p5 = useP5().t;
+  const router = useRouter();
   const [period, setPeriod] = usePeriod("month");
   const [lang, setLang] = React.useState<"ar" | "en">(locale);
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -36,7 +41,9 @@ export default function ReportsPage() {
 
   async function run(key: string, fn: () => Promise<void>) {
     setBusy(key);
-    try { await fn(); } catch (e) { toast.error(errText(e)); } finally { setBusy(null); }
+    try { await fn(); } catch (e) {
+      toast.error(errText(e), planRequired(e) !== null ? { action: { label: p5.upgrade.cta, onClick: () => router.push("/app/subscription") } } : undefined);
+    } finally { setBusy(null); }
   }
   const pdf = () => run("pdf", () => apiDownload(`${base}/reports/pdf?${periodQuery(period)}&lang=${lang}`, "dafter-report.pdf"));
   const exp = (format: "csv" | "xlsx") => run(format, () => apiDownload(`${base}/transactions/export?format=${format}&lang=${lang}&${range}`, `transactions.${format}`));

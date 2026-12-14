@@ -157,6 +157,8 @@ S = قبل الخصم، D = الخصم، T = الإجمالي، P = المدفو
 **forecasts**: `id`, `business_id`, `generated_at`, `horizon_days`, `method`, `input_window`, `points_json` (`date`, `inflow`, `outflow`, `balance`, `low`, `high` بالبيسة)، `backtest_mape`, `data_sufficiency`.
 
 ### 3.5 الجواز المالي والمشاركة والموافقة
+> التصميم المبدئي أدناه؛ المنفَّذ فعلياً موثّق في **§3.9** (المرحلة 5) ويحل محله.
+
 **financial_passports**: `id`, `business_id`, `period_start`, `period_end`, `snapshot_json` (مؤشرات مجمّدة)، `readiness_score`, `readiness_breakdown_json`, `signature` (HMAC-SHA256)، `verification_code` (قصير)، `created_by`, `revoked_at`.
 **share_grants** (روابط ومنح المشاركة): `id`, `business_id`, `passport_id`, `organization_id NULL`, `token_hash` (لا يُخزن الرمز الخام)، `scope` (`summary`,`detailed`,`detailed_with_transactions`)، `expires_at`, `revoked_at`, `view_count`, `last_viewed_at`.
 **info_requests**: `id`, `share_grant_id`, `business_id`, `requested_by`, `message`, `status` (`open`,`approved`,`declined`)، `response`.
@@ -199,7 +201,40 @@ S = قبل الخصم، D = الخصم، T = الإجمالي، P = المدفو
 - الصلاحيات محددة بالأعمدة. الترحيل العكسي (downgrade) يزيل كل ذلك، ومُختبر.
 
 ### 3.7 المؤشرات المجمّعة
+> التصميم المبدئي؛ المنفَّذ فعلياً في **§3.9**.
+
 **Materialized View `mv_econ_monthly`**: (`month`, `wilayat`, `sector`, `business_count`, `sales_baisa_sum`, `expense_baisa_sum`, `median_sales_baisa`) — فقط للمشاريع ذات `aggregate_consent = true`؛ يُحدّث ليلياً. الواجهة البرمجية تحجب أي صف `business_count < 5`، والقيم تُقرّب (لأقرب 10 ر.ع) للحد من الاستنتاج العكسي. البيانات التجريبية والحقيقية لا تُخلطان.
+
+### 3.9 الجواز والمشاركة والاشتراكات والبوابات (المرحلة 5 — ترحيل `0006_passport_portals`)
+**plans**: `code` (PK: `free`, `professional`, `institutional`), `tier`, `audience` (`business`/`organization`), `name_ar/en`, `monthly_price_baisa`, `annual_price_baisa` (**توضيحية**: `prices_illustrative = true`), `features JSONB`, `sort`.
+
+**subscriptions**:
+- `business_id` أو `organization_id` (واحد فقط، قيد XOR)، `plan_code`, `cycle` (`monthly`/`annual`), `status` (`trial`,`active`,`cancelled`,`expired`), `price_baisa`, `seats`, `started_at`, `current_period_end`, `trial_ends_at`, `demo_mode` (دائماً true: لا مدفوعات)، `license_features JSONB` (للمؤسسات: `org_access`, `econ_analytics`, `institutional_reports`...)، `updated_by`.
+- فهرسان فريدان جزئيان: اشتراك واحد لكل مشروع ولكل مؤسسة.
+- الخطة الفعلية: تجربة منتهية ⇒ مجاني؛ ملغى بعد نهاية الفترة ⇒ مجاني؛ ترخيص مؤسسي بعد نهاية فترته ⇒ منتهٍ.
+
+**feature_flags** (`key`, `enabled`, الوصف، `updated_by`) و**app_settings** (`key`, `value JSONB {"v":…}`): القيم محصورة بمدى في الكود (`econ_min_group` من 5 إلى 50 — لا يمكن أبداً أن يقل k عن 5).
+
+**passports**: `id`, `business_id`, `version`, `period_from/to`, `months`, `snapshot JSONB` (`dafter.passport.v1`، `data_basis = self_reported_unaudited`)، `snapshot_sha256`, `signature` (HMAC-SHA256)، `created_by`, `created_at`.
+
+**share_grants**: `id`, `business_id`, `passport_id`, `organization_id`, `sections TEXT[]`, `purpose`, `snapshot` (المرشَّحة)، `snapshot_sha256`, `signature`, `pdf BYTEA`, `pdf_sha256`, `token_hash` (فريد؛ الرمز الخام لا يُخزَّن)، `consent_id` → `consent_records`, `created_at`, `expires_at` (قيد: بعد الإنشاء)، `revoked_at/by`.
+
+**share_access_log**: `grant_id`, `business_id`, `organization_id`, `actor_user_id`, `action` (`link_opened`, `viewed`, `pdf_downloaded`, `info_requested`, `denied_revoked`, `denied_expired`, `denied_wrong_org`)، `ip_hash`, `occurred_at`.
+
+**info_requests**: `grant_id`, `business_id`, `organization_id`, `requested_by`, `items TEXT[]`, `message`, `status` (`open`,`answered`,`declined`)، `response`, `responded_at/by`.
+
+**econ_panel_businesses / econ_panel_monthly**: لوحة **اصطناعية** (424 مشروعاً وهمياً × 24 شهراً، بذرة ثابتة) للعرض فقط؛ لا يقرؤها دور التطبيق مباشرة.
+**econ_live_monthly** (Materialized View): مجاميع شهرية للمشاريع غير التجريبية… بموافقة `aggregate_consent = true` فقط، مع فهرس فريد للتحديث المتزامن.
+**feedback_reviews**: مراجعة الإدارة لملاحظات التوصيات (بدون هوية المشروع).
+
+**الأمان (RLS ودوال SECURITY DEFINER):**
+- دوال مساعدة: `app_platform_role()`, `app_is_staff()`, `app_is_admin()`, `app_financier_org_id()`.
+- `share_grants`: المالك يرى منح مشروعه؛ الجهة ترى منحها **فقط ما دامت غير ملغاة وغير منتهية** (`revoked_at IS NULL AND expires_at > now()`). نفس المبدأ على `share_access_log` و`info_requests`.
+- `businesses`: سياسة قراءة للطاقم (بيانات وصفية) وتعديل الحالة للمدير فقط؛ لا سياسات للطاقم على الجداول المالية.
+- `econ_aggregate(...)`: تتحقق من الدور (`econ_analyst` أو الطاقم)، وتعيد فقط المجموعات التي فيها `count(DISTINCT unit) >= greatest(k, 5)`؛ `econ_challenges` بنفس الحد.
+- `verify_document`: بيانات وصفية للتحقق فقط. `app_share_denial`: يسجّل محاولات الوصول المرفوضة للمالك. `app_notify_info_request`: إشعار المالكين بطلب معلومات.
+- `admin_platform_stats`, `admin_business_counts`, `admin_ai_usage`, `admin_feedback`: أعداد ومجاميع فقط، للطاقم فقط.
+- الترحيل العكسي يحوّل `support`→`admin` و`sinaw`→`other` ثم يحذف كل ما سبق؛ مُختبر (upgrade → downgrade → upgrade → `alembic check`).
 
 ## 4. الفهارس الرئيسية
 | الجدول | الفهرس |

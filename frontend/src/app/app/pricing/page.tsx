@@ -13,6 +13,7 @@ import { Money } from "@/components/ui/money";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Select, useErrorText } from "@/components/finance/ui";
 import { api } from "@/lib/api";
+import { GateNotice, isGate } from "@/components/p5/upgrade";
 import { baisaToOmr, omrToBaisa, useBiz, useProducts, type Product } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 import { useF } from "@/messages/finance";
@@ -49,6 +50,8 @@ function Pricing() {
   const [out, setRes] = React.useState<PricingOut | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
+  const [gate, setGate] = React.useState<unknown>(null);
+  const { base } = useBiz();
 
   const labels: Record<CostKey, string> = {
     raw_materials: f.pricing.raw, packaging: f.pricing.packaging, labor: f.pricing.labor,
@@ -71,17 +74,17 @@ function Pricing() {
       setLoading(true); setError(null);
       try {
         const body = Object.fromEntries(COSTS.map((k) => [k, v[k].trim() || "0"])) as Record<string, string>;
-        const out = await api<PricingOut>("/pricing/calculate", {
+        const out = await api<PricingOut>(`${base}/pricing/calculate`, {
           method: "POST",
           body: { ...body, quantity: v.quantity.trim(), margin_pct: v.margin_pct.trim(), rounding_step: v.rounding_step,
             price: sim !== null ? baisaToOmr(sim) : null },
         });
         if (id === reqId.current) setRes(out);
-      } catch (e) { if (id === reqId.current) setError(errText(e)); }
+      } catch (e) { if (id === reqId.current) { if (isGate(e)) setGate(e); else setError(errText(e)); } }
       finally { if (id === reqId.current) setLoading(false); }
     }, 250);
     return () => clearTimeout(t);
-  }, [v, sim, anyInvalid, hasCost, errText]);
+  }, [v, sim, anyInvalid, hasCost, errText, base]);
 
   // ?product=<id> : start the simulation from that product's current price and preselect it for "apply".
   const products = useProducts();
@@ -150,6 +153,7 @@ function Pricing() {
         </Card>
 
         <div className="space-y-4">
+          {gate ? <GateNotice error={gate} /> : null}
           {error && <Alert variant="danger">{error}</Alert>}
           {!res ? (
             <Card><CardContent className="flex flex-col items-center gap-2 py-14 text-center text-muted">

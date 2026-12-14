@@ -11,6 +11,7 @@ import {
   Sparkles, ThumbsDown, ThumbsUp, Zap,
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { GateNotice, isGate } from "@/components/p5/upgrade";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,8 +88,8 @@ export function RecsSection({ highlight }: { highlight: string | null }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="flex items-start gap-2 rounded-xl bg-mint/50 px-3 py-2 text-xs" data-testid="safety-note"><CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-primary" />{t.rec.safety}</p>
-        {q.isError && <Alert variant="danger">{errText(q.error)}</Alert>}
-        {!items ? <Skeleton className="h-40" /> : items.length === 0 ? (
+        {q.isError && (isGate(q.error) ? <GateNotice error={q.error} /> : <Alert variant="danger">{errText(q.error)}</Alert>)}
+        {!items ? (q.isError ? null : <Skeleton className="h-40" />) : items.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted" data-testid="recs-empty">{tab === "active" ? t.rec.emptyActive : t.rec.empty}</p>
         ) : (
           <ul className="space-y-3" data-testid="recs-list">

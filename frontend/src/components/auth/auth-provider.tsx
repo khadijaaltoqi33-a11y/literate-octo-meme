@@ -47,7 +47,7 @@ export function useAuth() {
 }
 
 export const ROLE_HOME: Record<Me["role"], string> = {
-  owner: "/app", financier: "/financier", econ_analyst: "/economy", admin: "/admin",
+  owner: "/app", financier: "/financier", econ_analyst: "/economy", admin: "/admin", support: "/admin",
 };
 
 /** Where a signed-in user belongs: owners without a business go to onboarding first. */

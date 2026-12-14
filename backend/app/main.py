@@ -10,6 +10,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from app import portals
+from app.admin.router import router as admin_router
 from app.ai.router import router as ai_router
 from app.ai.router import status_router as ai_status_router
 from app.auth.router import router as auth_router
@@ -20,9 +21,12 @@ from app.core.errors import install_error_handlers
 from app.core.http import CSRFMiddleware, RequestContextMiddleware
 from app.core.logging import configure_logging, log
 from app.core.ratelimit import limiter
-from app.finance.router import pricing_router
+from app.econ.router import router as econ_router
 from app.finance.router import router as finance_router
 from app.intel.router import router as intel_router
+from app.passport.router import financier_router, verify_router
+from app.passport.router import router as passport_router
+from app.platform.router import router as platform_router
 
 
 @asynccontextmanager
@@ -80,10 +84,15 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(businesses_router)
     app.include_router(finance_router)
-    app.include_router(pricing_router)
     app.include_router(ai_router)
     app.include_router(ai_status_router)
     app.include_router(intel_router)
+    app.include_router(platform_router)
+    app.include_router(passport_router)
+    app.include_router(financier_router)
+    app.include_router(verify_router)
+    app.include_router(econ_router)
+    app.include_router(admin_router)
     app.include_router(portals.router)
     return app
 

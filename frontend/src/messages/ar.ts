@@ -39,7 +39,7 @@ const ar = {
   nav: {
     dashboard: "لوحة التحكم", assistant: "المساعد الذكي", transactions: "المعاملات", products: "المنتجات",
     parties: "العملاء والموردون", cashflow: "التدفق النقدي", insights: "التحليلات والتوقعات", pricing: "التسعير الذكي",
-    reports: "التقارير", passport: "الجواز المالي", financing: "جاهزية التمويل", settings: "الإعدادات",
+    reports: "التقارير", passport: "الجواز المالي", financing: "جاهزية التمويل", settings: "الإعدادات", subscription: "الاشتراك والخطط",
     home: "الرئيسية", notifications: "الإشعارات", profile: "الحساب",
     groups: { main: "الأساسي", finance: "المالية", intelligence: "الذكاء المالي", account: "الحساب" },
   },
@@ -52,7 +52,7 @@ const ar = {
       "user.locale_changed": "تغيير اللغة", "security.account_locked": "إيقاف مؤقت للدخول",
       "security.refresh_token_reuse": "تنبيه أمني: إعادة استخدام جلسة",
     } as Record<string, string>,
-    role: { owner: "صاحب مشروع", financier: "جهة تمويل", econ_analyst: "جهة تنمية", admin: "مدير النظام" } as Record<string, string>,
+    role: { owner: "صاحب مشروع", financier: "جهة تمويل", econ_analyst: "جهة تنمية", admin: "مدير النظام", support: "دعم فني (قراءة فقط)" } as Record<string, string>,
   },
   dashboard: {
     morning: "صباح الخير", evening: "مساء الخير", welcomeSub: "هذي لوحة مشروعك. نبني الميزات المالية مرحلة بمرحلة.",
@@ -92,7 +92,7 @@ const ar = {
   } as Record<string, string>,
   wilayats: {
     ibra: "إبراء", al_mudhaibi: "المضيبي", bidiyah: "بدية", al_qabil: "القابل", wadi_bani_khalid: "وادي بني خالد",
-    dima_wa_attaiyin: "دماء والطائيين", other: "ولاية أخرى",
+    dima_wa_attaiyin: "دماء والطائيين", sinaw: "سناو", other: "ولاية أخرى",
   } as Record<string, string>,
   recording: {
     paper_notebook: "دفتر ورقي", excel: "إكسل", phone_notes: "ملاحظات الجوال", whatsapp: "رسائل واتساب",

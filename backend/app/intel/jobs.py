@@ -32,6 +32,7 @@ from app.finance.deps import Ctx
 from app.finance.transactions import today_muscat
 from app.intel import monitor
 from app.models import Business, JobRun, User
+from app.platform.plans import has_feature
 
 LOCK_KEY = 72_410_004   # arbitrary constant for pg_try_advisory_lock
 
@@ -94,6 +95,9 @@ async def run_job(job: str, d: date | None = None, force: bool = False) -> dict:
                 is_demo = (await db.execute(select(Business.is_demo).where(Business.id == bid))).scalar_one()
                 # system context: no acting user; monitor code never writes transactions or uses ctx.user
                 ctx = Ctx(db=db, user=cast(User, None), business_id=bid, is_demo=is_demo)
+                if not await has_feature(ctx, "recommendations"):   # proactive analysis is a Professional feature
+                    totals["skipped_plan"] = totals.get("skipped_plan", 0) + 1
+                    continue
                 stats = await JOBS[job](ctx, day)
                 await db.commit()
                 totals["businesses"] += 1

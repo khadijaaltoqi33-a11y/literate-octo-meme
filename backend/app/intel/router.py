@@ -21,6 +21,9 @@ from app.finance.deps import Ctx, business_ctx
 from app.intel import monitor, service
 from app.models import MonitorSettings, Notification, Recommendation
 from app.models.intel import FEEDBACK_REASONS, REC_KINDS, REC_SEVERITIES
+from app.platform.plans import require_feature
+
+RECS = require_feature("recommendations")
 
 router = APIRouter(prefix="/api/v1/businesses/{business_id}/intel", tags=["intelligence"])
 NOT_FOUND = AppError(404, "recommendation_not_found", "التنبيه غير موجود", "Recommendation not found")
@@ -67,7 +70,7 @@ def settings_out(s: MonitorSettings) -> dict:
 # ------------------------------------------------------------------------------------------ forecast / health
 @router.get("/forecast")
 @limiter.limit("30/minute")
-async def forecast(request: Request, horizon: int = Query(6), ctx: Ctx = Depends(business_ctx)) -> dict:  # noqa: ARG001
+async def forecast(request: Request, horizon: int = Query(6), ctx: Ctx = Depends(require_feature("forecasting"))) -> dict:  # noqa: ARG001
     if horizon not in service.HORIZONS:
         raise AppError(422, "invalid_horizon", "مدة التوقع يجب أن تكون 3 أو 6 أو 12 شهراً",
                        "Horizon must be 3, 6 or 12 months")
@@ -78,7 +81,7 @@ async def forecast(request: Request, horizon: int = Query(6), ctx: Ctx = Depends
 
 @router.get("/health")
 @limiter.limit("30/minute")
-async def health(request: Request, ctx: Ctx = Depends(business_ctx)) -> dict:  # noqa: ARG001
+async def health(request: Request, ctx: Ctx = Depends(require_feature("analytics_extended"))) -> dict:  # noqa: ARG001
     out = await service.health_overview(ctx)
     await ctx.db.commit()
     return out
@@ -88,7 +91,7 @@ async def health(request: Request, ctx: Ctx = Depends(business_ctx)) -> dict:  #
 @router.get("/recommendations")
 async def recommendations(status: Literal["active", "dismissed", "done", "resolved", "all"] = Query("active"),
                           kind: Literal[REC_KINDS] | None = Query(None),  # type: ignore[valid-type]
-                          limit: int = Query(50, ge=1, le=200), ctx: Ctx = Depends(business_ctx)) -> dict:
+                          limit: int = Query(50, ge=1, le=200), ctx: Ctx = Depends(RECS)) -> dict:
     q = select(Recommendation).where(Recommendation.business_id == ctx.business_id)
     if status == "active":
         q = q.where(Recommendation.status.in_(("new", "seen")))
@@ -116,7 +119,7 @@ async def _rec(ctx: Ctx, rec_id: uuid.UUID) -> Recommendation:
 
 
 @router.post("/recommendations/{rec_id}/status")
-async def set_status(rec_id: uuid.UUID, data: StatusIn, request: Request, ctx: Ctx = Depends(business_ctx)) -> dict:
+async def set_status(rec_id: uuid.UUID, data: StatusIn, request: Request, ctx: Ctx = Depends(RECS)) -> dict:
     r = await _rec(ctx, rec_id)
     if r.status == "resolved" and data.status != "seen":
         raise AppError(409, "recommendation_resolved", "هذا التنبيه لم يعد قائماً", "This recommendation no longer applies")
@@ -132,7 +135,7 @@ async def set_status(rec_id: uuid.UUID, data: StatusIn, request: Request, ctx: C
 
 
 @router.post("/recommendations/{rec_id}/feedback")
-async def feedback(rec_id: uuid.UUID, data: FeedbackIn, request: Request, ctx: Ctx = Depends(business_ctx)) -> dict:
+async def feedback(rec_id: uuid.UUID, data: FeedbackIn, request: Request, ctx: Ctx = Depends(RECS)) -> dict:
     r = await _rec(ctx, rec_id)
     r.feedback = "useful" if data.useful else "not_useful"
     r.feedback_reason = None if data.useful else data.reason
@@ -147,7 +150,7 @@ async def feedback(rec_id: uuid.UUID, data: FeedbackIn, request: Request, ctx: C
 
 @router.post("/monitor/run")
 @limiter.limit("6/minute")
-async def run_now(request: Request, business_id: uuid.UUID, ctx: Ctx = Depends(business_ctx)) -> dict:
+async def run_now(request: Request, business_id: uuid.UUID, ctx: Ctx = Depends(RECS)) -> dict:
     """Run the detectors for this business now (same code as the daily job)."""
     stats = await monitor.run_monitor(ctx, source="manual")
     await audit(ctx.db, "monitor.run", request=request, actor_user_id=ctx.user.id, business_id=ctx.business_id,
@@ -157,7 +160,7 @@ async def run_now(request: Request, business_id: uuid.UUID, ctx: Ctx = Depends(b
 
 
 @router.get("/feedback/summary")
-async def feedback_summary(ctx: Ctx = Depends(business_ctx)) -> dict:
+async def feedback_summary(ctx: Ctx = Depends(RECS)) -> dict:
     rows = (await ctx.db.execute(
         select(Recommendation.code, Recommendation.feedback, func.count())
         .where(Recommendation.business_id == ctx.business_id, Recommendation.feedback.is_not(None))
@@ -170,14 +173,14 @@ async def feedback_summary(ctx: Ctx = Depends(business_ctx)) -> dict:
 
 # ------------------------------------------------------------------------------------------ settings
 @router.get("/settings")
-async def get_settings(ctx: Ctx = Depends(business_ctx)) -> dict:
+async def get_settings(ctx: Ctx = Depends(RECS)) -> dict:
     s = await service.get_settings(ctx)
     await ctx.db.commit()
     return settings_out(s)
 
 
 @router.put("/settings")
-async def put_settings(data: SettingsIn, request: Request, ctx: Ctx = Depends(business_ctx)) -> dict:
+async def put_settings(data: SettingsIn, request: Request, ctx: Ctx = Depends(RECS)) -> dict:
     s = await service.get_settings(ctx)
     for k, v in data.model_dump().items():
         setattr(s, k, v)

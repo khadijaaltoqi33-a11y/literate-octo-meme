@@ -34,8 +34,14 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
 
 
 def require_roles(*roles: str) -> Callable:
-    async def _dep(user: User = Depends(get_current_user)) -> User:
+    async def _dep(request: Request, user: User = Depends(get_current_user),
+                   db: AsyncSession = Depends(get_db)) -> User:
         if user.role not in roles:
+            # a signed-in user reaching a portal of another role is a security-relevant event: audit it
+            from app.audit.service import audit
+            await audit(db, "security.forbidden_role", request=request, actor_user_id=user.id, target_type="route",
+                        target_id=request.url.path[:64], meta={"role": user.role, "required": list(roles)})
+            await db.commit()
             raise FORBIDDEN
         return user
     return _dep

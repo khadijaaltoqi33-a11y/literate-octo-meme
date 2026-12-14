@@ -41,6 +41,8 @@ from app.finance import transactions as svc
 from app.finance.deps import Ctx
 from app.finance.schemas import TxnIn
 from app.models import AIConversation, AIMessage, AIPendingAction
+from app.platform.config import flag
+from app.platform.plans import has_feature
 
 D = Decimal
 STEPS = ("understand", "records", "compute", "risks", "recommend")
@@ -79,9 +81,10 @@ class Reply:
 
 
 # ============================================================================================ understanding
-async def understand(text: str, history: list[dict]) -> tuple[Extraction, dict]:
-    """Returns (extraction, engine info). Engine info is shown to the user (mode badge)."""
-    provider = providers.active_provider()
+async def understand(text: str, history: list[dict], allow_llm: bool = True) -> tuple[Extraction, dict]:
+    """Returns (extraction, engine info). Engine info is shown to the user (mode badge). `allow_llm` is the
+    administrator's `ai_llm` feature flag: when off, the deterministic rules engine is used."""
+    provider = providers.active_provider() if allow_llm else None
     info = {"mode": "rules", "provider": None, "model": None, "notice": None, "latency_ms": None}
     if provider is not None:
         try:
@@ -230,7 +233,7 @@ async def handle_message(ctx: Ctx, conv: AIConversation, text: str, *, channel: 
         conv.context = {}
 
     if draft is None:
-        ex, info = await understand(text, history)
+        ex, info = await understand(text, history, allow_llm=await flag(db, "ai_llm"))
         r.intent = ex.intent
     yield _step("understand", intent=r.intent, mode=info["mode"])
 
@@ -327,6 +330,15 @@ async def handle_message(ctx: Ctx, conv: AIConversation, text: str, *, channel: 
             yield ev
         return
     tool, args = plan
+    if tool in PRO_TOOLS and not await has_feature(ctx, "ai_advanced"):
+        yield _step("records", "skipped")
+        r.say("هذا التحليل المتقدم متاح في الخطة الاحترافية. يمكنك تسجيل المعاملات والسؤال عن المبيعات والمصاريف "
+              "والأرباح مجاناً.", "This advanced analysis is part of the Professional plan. Recording transactions and "
+              "asking about sales, expenses and profit stay free.")
+        r.cards.append({"kind": "upgrade", "feature": "ai_advanced", "link": "/app/subscription"})
+        async for ev in _finish(ctx, conv, r, info, t0, channel):
+            yield ev
+        return
     try:
         card = await tools.run_tool(ctx, tool, args, message_id=user_msg.id)
     except tools.ToolDenied as e:
@@ -542,6 +554,11 @@ def _draft_missing(d: dict) -> str | None:
         if not d.get("party"):
             out = "party"
     return out
+
+
+# advanced analysis tools (Professional plan, `ai_advanced`); recording and basic questions stay free
+PRO_TOOLS = {"forecast_cash_flow", "explain_profit_change", "expense_reduction", "liquidity_check", "price_review",
+             "find_opportunities", "financing_readiness"}
 
 
 def _query_plan(ex: Extraction) -> tuple[str, dict] | None:

@@ -1,11 +1,11 @@
 import {
-  Bot, Calculator, FileBarChart2, Landmark, LayoutDashboard, LineChart, Package, Receipt, Settings,
+  Bot, Calculator, CreditCard, FileBarChart2, LayoutDashboard, LineChart, Package, Receipt, Settings,
   ShieldCheck, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 
 export type ModuleKey =
   | "dashboard" | "assistant" | "transactions" | "products" | "parties" | "cashflow" | "insights"
-  | "pricing" | "reports" | "passport" | "financing" | "settings";
+  | "pricing" | "reports" | "passport" | "subscription" | "settings";
 
 export type NavItem = {
   key: ModuleKey; href: string; icon: LucideIcon; group: "main" | "finance" | "intelligence" | "account";
@@ -23,8 +23,8 @@ export const NAV: NavItem[] = [
   { key: "insights", href: "/app/insights", icon: LineChart, group: "intelligence", phase: null },
   { key: "pricing", href: "/app/pricing", icon: Calculator, group: "intelligence", phase: null },
   { key: "reports", href: "/app/reports", icon: FileBarChart2, group: "intelligence", phase: null },
-  { key: "passport", href: "/app/passport", icon: ShieldCheck, group: "intelligence", phase: 5 },
-  { key: "financing", href: "/app/financing", icon: Landmark, group: "intelligence", phase: 5 },
+  { key: "passport", href: "/app/passport", icon: ShieldCheck, group: "intelligence", phase: null },
+  { key: "subscription", href: "/app/subscription", icon: CreditCard, group: "account", phase: null },
   { key: "settings", href: "/app/settings", icon: Settings, group: "account", phase: null },
 ];
 

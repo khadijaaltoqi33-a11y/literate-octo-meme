@@ -69,7 +69,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 export type Membership = { business_id: string; name: string; member_role: string; onboarding_completed: boolean; is_demo: boolean };
 export type Me = {
   id: string; full_name: string; email: string | null; phone: string | null;
-  role: "owner" | "financier" | "econ_analyst" | "admin"; locale: "ar" | "en"; is_demo: boolean;
+  role: "owner" | "financier" | "econ_analyst" | "admin" | "support"; locale: "ar" | "en"; is_demo: boolean;
   businesses: Membership[];
 };
 export type FixedExpense = { label: string; monthly_baisa: number; monthly_amount: string };

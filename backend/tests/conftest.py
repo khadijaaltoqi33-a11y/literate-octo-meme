@@ -41,11 +41,29 @@ async def app_engine():
     await eng.dispose()
 
 
+@pytest.fixture(scope="session")
+async def platform_config(migrator_engine):
+    """Feature flags and settings as seeded by the migrations. TRUNCATE users CASCADE empties them (their
+    updated_by references users), so every test restores this baseline."""
+    async with migrator_engine.connect() as c:
+        flags = [dict(r) for r in (await c.execute(text("SELECT key, enabled, description_ar, description_en "
+                                                        "FROM feature_flags"))).mappings()]
+        settings = [dict(r) for r in (await c.execute(
+            text("SELECT key, value::text AS value FROM app_settings"))).mappings()]
+    assert flags and settings
+    return flags, settings
+
+
 @pytest.fixture(autouse=True)
-async def clean_db(migrator_engine):
+async def clean_db(migrator_engine, platform_config):
+    flags, settings = platform_config
     async with migrator_engine.begin() as c:
         await c.execute(text("TRUNCATE users, organizations, refresh_tokens, businesses, business_profiles, "
-                             "business_members, audit_logs, consent_records, job_runs CASCADE"))
+                             "business_members, audit_logs, consent_records, job_runs, feature_flags, app_settings "
+                             "CASCADE"))
+        await c.execute(text("INSERT INTO feature_flags (key, enabled, description_ar, description_en) "
+                             "VALUES (:key, :enabled, :description_ar, :description_en)"), flags)
+        await c.execute(text("INSERT INTO app_settings (key, value) VALUES (:key, CAST(:value AS jsonb))"), settings)
     limiter.reset()
     yield
 

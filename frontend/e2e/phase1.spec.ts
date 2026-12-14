@@ -100,9 +100,10 @@ test("register → conversational onboarding → dashboard → logout → login"
   expect(list[0].profile.aggregate_consent).toBe(false);
   expect(list[0].is_demo).toBe(false);
 
-  // unfinished module is clearly a placeholder
-  await page.getByRole("link", { name: /جاهزية التمويل/ }).first().click();
-  await expect(page.getByTestId("module-placeholder")).toContainText("هذه الوحدة قيد التطوير");
+  // Phase 5: the financial passport is a live module (new businesses start on a Professional trial)
+  await page.getByRole("link", { name: /الجواز المالي/ }).first().click();
+  await expect(page.getByRole("heading", { name: "الجواز المالي الرقمي" })).toBeVisible();
+  await expect(page.getByTestId("pp-generate")).toBeVisible();
 
   // logout
   await page.getByTestId("user-menu").click();

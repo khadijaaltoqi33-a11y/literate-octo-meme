@@ -120,7 +120,7 @@
 ### حاسبة التسعير
 | الطريقة | المسار | الوصف |
 |---|---|---|
-| POST | `/api/v1/pricing/calculate` | `{raw_materials, packaging, labor, delivery, operating, overhead, quantity, margin_pct, price?, rounding_step?}` ⇒ إجمالي التكلفة، تكلفة الوحدة، سعر التعادل، السعر المقترح (سقف بالبيسة)، الربح للوحدة وللدفعة، الهامش، نسبة الإضافة، كمية التعادل، سيناريوهات 10–50%، ونتيجة `price` التجريبي إن أُرسل. لأصحاب المشاريع فقط. |
+| POST | `/api/v1/businesses/{business_id}/pricing/calculate` (نُقل في المرحلة 5؛ ميزة `smart_pricing`) | `{raw_materials, packaging, labor, delivery, operating, overhead, quantity, margin_pct, price?, rounding_step?}` ⇒ إجمالي التكلفة، تكلفة الوحدة، سعر التعادل، السعر المقترح (سقف بالبيسة)، الربح للوحدة وللدفعة، الهامش، نسبة الإضافة، كمية التعادل، سيناريوهات 10–50%، ونتيجة `price` التجريبي إن أُرسل. لأصحاب المشاريع فقط. |
 
 > المتغيرة = المواد + التغليف + التوصيل؛ الثابتة = العمالة + التشغيل + الأخرى. كمية التعادل = ⌈الثابتة ÷ (السعر − المتغيرة للوحدة)⌉.
 > مثال: 20 علبة، مواد 12 + تغليف 4 + عمالة 6 + أخرى 2 = **24.000** ⇒ تكلفة العلبة **1.200**؛ بهامش 30% ⇒ **1.715** (ربح 0.515 للعلبة، 10.300 للدفعة).
@@ -174,6 +174,61 @@
 - داخل الخادم عند `SCHEDULER_ENABLED=true`.
 
 **أدوات المساعد الجديدة** (كلها `side_effect: none`): `business_status`, `explain_profit_change`, `expense_reduction`, `price_review`, `liquidity_check`. و`forecast_cash_flow` صار يعيد بطاقة التوقع الجديدة. أنواع البطاقات الجديدة: `status`, `profit_drivers`, `expense_reduction`, `price_review`, `liquidity`.
+
+## الجواز المالي والمشاركة والبوابات (المرحلة 5)
+
+> كل المسارات تحت `/api/v1`. المبالغ بالبيسة (أعداد صحيحة) والنسب نصوص بخانة عشرية واحدة. كل وصول حساس يُسجَّل في `audit_logs`.
+
+### الخطط والاشتراك (وضع عرض تجريبي — لا مدفوعات)
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/plans` | الخطط (مجاني/احترافي/مؤسسي) بأسعار **توضيحية** (`prices_illustrative: true`) و`payments: "demo_mode"`. |
+| GET | `/flags` | مفاتيح الميزات التي تحتاجها الواجهة فقط. |
+| GET | `/businesses/{id}/subscription` | الخطة الفعلية والحالة (`trial`, `active`, `trial_ended`...) والميزات. |
+| POST | `/businesses/{id}/subscription` | `{plan_code: free\|professional, cycle, confirm_demo: true}` — للمالك فقط؛ يغيّر الخطة فوراً بلا أي دفع؛ مُدقَّق `subscription.changed`. |
+
+الميزات المقيّدة بالخطة تُرجع **402 `plan_required`** مع `details.feature`: التوقعات (`forecasting`)، مؤشر الصحة (`analytics_extended`)، التوصيات (`recommendations`)، تقرير PDF (`reports_advanced`)، التسعير (`smart_pricing`)، الجواز (`passport`)، أدوات المساعد المتقدمة (`ai_advanced` — بطاقة `upgrade` بدل الخطأ). السجلات والمعاملات ولوحة المعلومات الأساسية مجانية دائماً. المشاريع الجديدة تبدأ بتجربة احترافية (`trial_days`، افتراضي 30).
+
+### الجواز المالي — البادئة `/businesses/{business_id}`
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/passport` | الإصدارات، الفترات المتاحة (6/12/24)، الجهات المصرّح لها، حدود مدة المشاركة. |
+| POST | `/passport` | `{months}` ⇒ لقطة موقّعة (`dafter.passport.v1`) من الأشهر المكتملة فقط؛ 422 `passport_insufficient_data` إذا أقل من 3 أشهر. |
+| GET | `/passport/{pid}` | اللقطة + `integrity` + `verify_url`. |
+| GET | `/passport/{pid}/pdf?lang=ar\|en` | PDF مع رمز تحقق وQR وتنبيه «غير مدقق». |
+| POST | `/passport/{pid}/share/preview` | `{organization_id, sections[], days?, purpose?}` ⇒ ما سيُشارك وما لن يُشارك، الجهة، تاريخ الانتهاء، نص الموافقة، `preview_digest`. لا يكتب شيئاً. |
+| POST | `/passport/{pid}/shares` | نفس الجسم + `accepted: true` + `preview_digest` مطابق ⇒ منحة + سجل موافقة + رابط يظهر **مرة واحدة**. 422 `consent_required`، 409 `preview_changed`. |
+| GET | `/shares` | المنح وحالاتها، سجل الوصول، سجل الموافقات. |
+| POST | `/shares/{gid}/revoke` | إلغاء فوري + سجل موافقة `granted=false`. متاح دائماً حتى لو تغيّرت الخطة أو أُوقفت الميزة. |
+| GET | `/shares/{gid}/access` | سجل الوصول لمنحة. |
+| GET/POST | `/info-requests`, `/info-requests/{rid}/respond` | طلبات المعلومات من الجهات والرد عليها (`answered`/`declined`). |
+
+### بوابة جهات التمويل — `/financier` (دور `financier` + جهة من نوع financier + ترخيص `org_access`)
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/financier/overview` | الجهة والترخيص والعدادات والملفات المشتركة مع الجهة فقط. |
+| POST | `/financier/open` | `{token}` ⇒ `grant_id` (يُسجل `link_opened`). |
+| GET | `/financier/profiles/{gid}` | الأقسام المشتركة فقط + سلامة التوقيع؛ `policy.auto_decisions=false`. |
+| GET | `/financier/profiles/{gid}/pdf` | PDF المشاركة المخزّن (يُتحقق من SHA-256 قبل الإرسال). |
+| POST | `/financier/profiles/{gid}/requests` | `{items[], message}` ⇒ طلب معلومات + إشعار للمالك. |
+
+الرفض: ملغاة ⇒ **410 `share_revoked`**، منتهية ⇒ **410 `share_expired`**، جهة أخرى أو غير موجودة ⇒ **404 `share_not_found`**؛ كل محاولة مرفوضة تُسجَّل للمالك (`denied_*`) وفي التدقيق (`security.share_access_denied`). لا توجد أي نقطة نهاية للموافقة على تمويل أو رفضه.
+
+### التحقق العام — `/verify`
+`GET /verify?code=XXXX-XXXX-XXXX-XXXX` و`POST /verify/pdf` (رفع ملف) ⇒ بيانات وصفية فقط (صحة التوقيع، النوع، الفترة، أسماء الأقسام، حالة المشاركة) — بلا أي أرقام مالية.
+
+### بوابة التنمية الاقتصادية — `/economy` (دور `econ_analyst` + ترخيص `econ_analytics`)
+| الطريقة | المسار | الوصف |
+|---|---|---|
+| GET | `/economy/meta` | الولايات السبع، القطاعات، التحديات، k، المصادر المتاحة. |
+| GET | `/economy/overview?source=synthetic\|live&months=6\|12\|24&wilayat=&sector=` | مجاميع بحد أدنى k≥5 مشاريع، إخفاء تكميلي، تقريب (الإجماليات 100 ر.ع، المتوسطات 10 ر.ع، النسب 0.1). مُدقَّق `economy.viewed`. |
+| GET | `/economy/export.csv` | يتطلب ميزة الترخيص `institutional_reports`. مُدقَّق. |
+| POST | `/economy/refresh-live` | تحديث العرض المادي للمصدر الفعلي (بموافقة أصحاب المشاريع فقط). |
+
+### بوابة الإدارة — `/admin` (دور `admin` للإدارة، `support` للقراءة فقط)
+`GET`: `me`, `overview`, `health`, `permissions`, `users`, `businesses`, `organizations`, `subscriptions`, `ai`, `audit`, `security`, `feedback`, `flags`, `settings`.
+`PATCH/POST/PUT` (admin فقط): `users/{id}`, `businesses/{id}`, `organizations`, `organizations/{id}/license`, `plans/{code}`, `subscriptions/{business_id}`, `feedback/{rec_id}/review`, `flags/{key}`, `settings/{key}`.
+كل طلب يُسجَّل (`admin.viewed` للقراءة، `admin.*` للتعديل، `security.admin_forbidden` للمحاولات المرفوضة). المدير لا يرى سجلات المشاريع المالية (بيانات وصفية وأعداد فقط)؛ الدعم يرى البريد والهاتف مقنّعين.
 
 ## رموز الأخطاء المالية
 | الحالة | الرموز |

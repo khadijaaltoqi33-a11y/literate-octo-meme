@@ -40,6 +40,8 @@ async def create_business(db: AsyncSession, user: User, data: OnboardingIn, requ
         recording_method=data.recording_method, has_fixed_expenses=data.has_fixed_expenses,
         fixed_expenses=[{"label": f.label, "monthly_baisa": f.monthly_baisa} for f in data.fixed_expenses],
         payment_methods=list(data.payment_methods), aggregate_consent=data.aggregate_consent))
+    from app.platform.plans import start_trial  # local import: platform depends on finance, finance on businesses
+    await start_trial(db, bid, is_demo=is_demo)
     db.add(ConsentRecord(user_id=user.id, business_id=bid, consent_type="aggregate_analytics",
                          version=CONSENT_VERSION, granted=data.aggregate_consent,
                          ip_hash=hash_ip(client_ip(request)) if request else None))

@@ -322,14 +322,15 @@ async def test_exports_import_and_pdf(client):
 
 
 async def test_pricing_endpoint(client):
-    await owner(client)
-    r = await client.post("/api/v1/pricing/calculate", json={
+    base, _ = await owner(client)
+    r = await client.post(f"{base}/pricing/calculate", json={
         "raw_materials": "12", "packaging": "4", "labor": "6", "overhead": "2", "quantity": "20", "margin_pct": "30",
         "price": "2"})
     d = r.json()
     assert d["total_cost_baisa"] == 24000 and d["cost_per_unit_baisa"] == 1200 and d["break_even_price_baisa"] == 1200
     assert d["simulated"]["total_profit_baisa"] == 16000 and d["simulated"]["margin_pct"] == "40.0"
-    assert (await client.post("/api/v1/pricing/calculate", json={"raw_materials": 12.0})).status_code == 422
+    assert (await client.post(f"{base}/pricing/calculate", json={"raw_materials": 12.0})).status_code == 422
+    assert (await client.post("/api/v1/pricing/calculate", json={})).status_code == 404  # moved under the business
 
 
 # ----------------------------------------------------------------------------------------------- tenant isolation

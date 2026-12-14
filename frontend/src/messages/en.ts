@@ -40,7 +40,7 @@ const en: Messages = {
   nav: {
     dashboard: "Dashboard", assistant: "AI Assistant", transactions: "Transactions", products: "Products",
     parties: "Customers & suppliers", cashflow: "Cash flow", insights: "Analytics & forecasts", pricing: "Smart pricing",
-    reports: "Reports", passport: "Financial passport", financing: "Financing readiness", settings: "Settings",
+    reports: "Reports", passport: "Financial passport", financing: "Financing readiness", settings: "Settings", subscription: "Subscription & plans",
     home: "Home", notifications: "Notifications", profile: "Account",
     groups: { main: "Main", finance: "Finance", intelligence: "Intelligence", account: "Account" },
   },
@@ -53,7 +53,7 @@ const en: Messages = {
       "user.locale_changed": "Language changed", "security.account_locked": "Sign-in temporarily locked",
       "security.refresh_token_reuse": "Security alert: session reuse",
     },
-    role: { owner: "Business owner", financier: "Financing partner", econ_analyst: "Economic development", admin: "Administrator" },
+    role: { owner: "Business owner", financier: "Financing partner", econ_analyst: "Economic development", admin: "Administrator", support: "Support (read-only)" },
   },
   dashboard: {
     morning: "Good morning", evening: "Good evening", welcomeSub: "This is your business dashboard. Financial features are being built phase by phase.",
@@ -93,7 +93,7 @@ const en: Messages = {
   },
   wilayats: {
     ibra: "Ibra", al_mudhaibi: "Al Mudhaibi", bidiyah: "Bidiyah", al_qabil: "Al Qabil", wadi_bani_khalid: "Wadi Bani Khalid",
-    dima_wa_attaiyin: "Dima Wa Al Taiyin", other: "Other wilayat",
+    dima_wa_attaiyin: "Dema Wa Thaieen", sinaw: "Sinaw", other: "Other wilayat",
   },
   recording: {
     paper_notebook: "Paper notebook", excel: "Excel", phone_notes: "Phone notes", whatsapp: "WhatsApp messages",

@@ -36,7 +36,9 @@ async def open_business(db: AsyncSession, user: User, business_id: uuid.UUID, re
         raise NOT_FOUND
     set_tenant(db, user_id=user.id, business_id=business_id)
     await db.commit()
-    is_demo = (await db.execute(select(Business.is_demo).where(Business.id == business_id))).scalar_one()
+    is_demo, status = (await db.execute(select(Business.is_demo, Business.status).where(Business.id == business_id))).one()
+    if status != "active":   # suspended/archived by an administrator
+        raise AppError(403, "business_suspended", "هذا المشروع موقوف من إدارة النظام", "This business is suspended")
     await ensure_ledger_setup(db, business_id)
     await db.commit()
     return Ctx(db=db, user=user, business_id=business_id, is_demo=is_demo, request=request, member_role=role)

@@ -402,6 +402,13 @@ export function ResultCard({ card }: { card: Card }) {
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{a.notice[String(c.code)] ?? String(c.code)}
         </div>
       );
+    case "upgrade":
+      return (
+        <div data-testid="card-upgrade" className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent-bg/60 px-3 py-2 text-xs text-accent-ink">
+          <Sparkles className="size-3.5 shrink-0" />{a.upgrade.body}
+          <Link href={String(c.link ?? "/app/subscription")} className="ms-auto font-semibold underline underline-offset-4">{a.upgrade.cta}</Link>
+        </div>
+      );
     default:
       return null;
   }

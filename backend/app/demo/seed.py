@@ -10,8 +10,9 @@ Password for all demo accounts comes from DEMO_ACCOUNT_PASSWORD.
 import asyncio
 import sys
 import uuid
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.auth.schemas import DEMO_EMAIL_DOMAIN
@@ -20,7 +21,7 @@ from app.businesses.service import create_business, list_businesses
 from app.core.config import get_settings
 from app.core.db import dispose_engine, get_sessionmaker
 from app.core.security import hash_password, password_problems
-from app.models import Organization, User
+from app.models import EconPanelBusiness, EconPanelMonth, Organization, Subscription, User
 
 ORGS = [
     {"key": "fund", "name_ar": "صندوق التمويل التجريبي (جهة وهمية)", "name_en": "Demo Finance Fund (fictional)",
@@ -71,6 +72,7 @@ STAFF = [
     {"email": "financier", "full_name": "محلل تمويل (حساب تجريبي)", "role": "financier", "org": "fund"},
     {"email": "analyst", "full_name": "محلل تنمية (حساب تجريبي)", "role": "econ_analyst", "org": "econ"},
     {"email": "admin", "full_name": "مدير النظام (حساب تجريبي)", "role": "admin", "org": None},
+    {"email": "support", "full_name": "دعم فني — قراءة فقط (حساب تجريبي)", "role": "support", "org": None},
 ]
 
 
@@ -140,6 +142,14 @@ async def seed() -> list[tuple[str, str, str]]:
                 db.add(existing)
                 await db.flush()
             org_ids[o["key"]] = existing.id
+            if (await db.execute(select(Subscription).where(Subscription.organization_id == existing.id))
+                    ).scalar_one_or_none() is None:   # demonstration institutional licence (no payment)
+                db.add(Subscription(organization_id=existing.id, plan_code="institutional", cycle="annual",
+                                    status="active", price_baisa=0, demo_mode=True, seats=5,
+                                    current_period_end=datetime.now(UTC) + timedelta(days=365),
+                                    license_features=["org_access"] if o["type"] == "financier"
+                                    else ["econ_analytics", "institutional_reports"]))
+                created.append((o["name_en"], "institutional", "demo licence"))
         for u in OWNERS + STAFF:
             email = demo_email(u["email"])
             if (await db.execute(select(User).where(User.email == email))).scalar_one_or_none():
@@ -162,6 +172,27 @@ async def seed() -> list[tuple[str, str, str]]:
     return created
 
 
+async def seed_econ_panel() -> list[tuple[str, str, str]]:
+    """(Re)generate the SYNTHETIC regional panel for the last 24 complete months, then refresh the live view."""
+    from app.econ.synthetic import generate
+    from app.finance.transactions import today_muscat
+    t = today_muscat()
+    last = (t.replace(day=1) - timedelta(days=1)).replace(day=1)
+    eng = create_async_engine(get_settings().dsn("migrator"))
+    out: list[tuple[str, str, str]] = []
+    async with eng.begin() as c:
+        have = (await c.execute(text("SELECT max(month) FROM econ_panel_monthly"))).scalar_one()
+        if have != last:
+            biz, rows = generate(last)
+            await c.execute(text("TRUNCATE econ_panel_businesses, econ_panel_monthly"))
+            await c.execute(insert(EconPanelBusiness), biz)
+            await c.execute(insert(EconPanelMonth), rows)
+            out.append(("synthetic panel", "economy", f"{len(biz)} businesses x 24 months (synthetic)"))
+        await c.execute(text("REFRESH MATERIALIZED VIEW econ_live_monthly"))
+    await eng.dispose()
+    return out
+
+
 async def _amain() -> None:
     if "--reset" in sys.argv:
         if get_settings().app_env == "production":
@@ -169,6 +200,7 @@ async def _amain() -> None:
         print(f"Purged financial records of {await purge_demo_finance()} demo businesses.")
     created = await seed()
     created += await seed_finance()
+    created += await seed_econ_panel()
     if not created:
         print("Demo data already present; nothing to do.")
     for row in created:

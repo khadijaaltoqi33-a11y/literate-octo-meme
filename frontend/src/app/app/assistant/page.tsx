@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/input";
 import { Chip } from "@/components/ui/misc";
 import { ResultCard, TxnPreview } from "@/components/ai/cards";
 import { SpeakButton, VoiceInput } from "@/components/ai/voice";
+import { useFlags } from "@/lib/portals";
 import { api } from "@/lib/api";
 import { streamChat, type AiStatus, type Conversation, type ConversationDetail, type Engine, type Message, type StepEvent, type StepKey, type TxnPreviewCard } from "@/lib/ai";
 import { useBiz } from "@/lib/finance";
@@ -124,6 +125,7 @@ function Assistant() {
   }
 
   const st = status.data;
+  const flags = useFlags();
   const modeLabel = engine?.mode === "llm" || st?.mode === "llm"
     ? fmt(a.mode.llmVia, { p: engine?.provider ?? st?.active_provider ?? "" }) : a.mode.rulesShort;
 
@@ -182,7 +184,7 @@ function Assistant() {
 
         <form className="relative border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); void send(input); }}>
           {base && <div className="flex items-end gap-2">
-            <VoiceInput base={base} serverStt={!!st?.stt.configured} onSend={(t) => send(t, "voice")} disabled={busy} />
+            {flags.data?.ai_voice !== false && <VoiceInput base={base} serverStt={!!st?.stt.configured} onSend={(t) => send(t, "voice")} disabled={busy} />}
             <Textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder={a.placeholder} rows={1} dir="auto" maxLength={1000}
               className="max-h-40 min-h-11 flex-1 resize-none" data-testid="chat-input" aria-label={a.placeholder}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }} />

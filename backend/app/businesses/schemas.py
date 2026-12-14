@@ -9,7 +9,7 @@ from app.core.money import MoneyError, parse_omr
 
 Category = Literal["sweets_bakery", "home_food", "perfume_incense", "clothing_fashion", "handicrafts", "cafe",
                    "small_store", "agriculture", "services", "other"]
-Wilayat = Literal["ibra", "al_mudhaibi", "bidiyah", "al_qabil", "wadi_bani_khalid", "dima_wa_attaiyin", "other"]
+Wilayat = Literal["ibra", "al_mudhaibi", "bidiyah", "al_qabil", "wadi_bani_khalid", "dima_wa_attaiyin", "sinaw", "other"]
 RecordingMethod = Literal["paper_notebook", "excel", "phone_notes", "whatsapp", "memory", "app", "none"]
 PaymentMethod = Literal["cash", "bank_transfer", "credit"]
 MAX_FIXED_EXPENSE_BAISA = 100_000 * 1000

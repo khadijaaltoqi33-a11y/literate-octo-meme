@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { Money } from "@/components/ui/money";
 
 const CATEGORIES = ["sweets_bakery", "home_food", "perfume_incense", "clothing_fashion", "handicrafts", "cafe", "small_store", "agriculture", "services", "other"];
-const WILAYATS = ["ibra", "al_mudhaibi", "bidiyah", "al_qabil", "wadi_bani_khalid", "dima_wa_attaiyin", "other"];
+const WILAYATS = ["ibra", "al_mudhaibi", "bidiyah", "al_qabil", "wadi_bani_khalid", "dima_wa_attaiyin", "sinaw", "other"];
 const RECORDING = ["paper_notebook", "excel", "phone_notes", "whatsapp", "memory", "app", "none"];
 const PAYMENTS = ["cash", "bank_transfer", "credit"];
 
