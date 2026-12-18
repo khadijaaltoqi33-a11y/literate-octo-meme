@@ -23,7 +23,7 @@
 | الطريقة | المسار | الوصف |
 |---|---|---|
 | GET | `/health` | حيّ |
-| GET | `/health/ready` | القاعدة متاحة + نسخة الترحيل (`0007`)؛ 503 `degraded` إذا تعذر الاتصال |
+| GET | `/health/ready` | القاعدة متاحة + نسخة الترحيل (`0008`)؛ 503 `degraded` إذا تعذر الاتصال |
 
 ## المصادقة والحساب (المرحلة 1)
 | الطريقة | المسار | الوصف |
@@ -46,7 +46,10 @@
 |---|---|---|
 | GET | `/api/v1/businesses` | مشاريعي |
 | POST | `/api/v1/businesses` | الإعداد (ينشئ المشروع؛ دليل الحسابات والتصنيفات تُنشأ عند أول استخدام مالي) |
-| GET | `/api/v1/businesses/{id}` | مشروع واحد |
+| GET | `/api/v1/businesses/{id}` | مشروع واحد (يتضمن `logo_version`: بصمة قصيرة للشعار أو `null`) |
+| GET | `/api/v1/businesses/{id}/logo` | شعار المشروع (WebP أعاد الخادم ترميزه) لأي عضو؛ `ETag` + `Cache-Control: private` و304 مع `If-None-Match`؛ 404 `logo_not_found` |
+| PUT | `/api/v1/businesses/{id}/logo` | رفع/تغيير الشعار (multipart، الحقل `file`) — **صاحب المشروع فقط**؛ PNG/JPEG/WebP حتى 2 MB و≤ 24 مليون بكسل؛ 413 `logo_too_large`، 422 `logo_invalid_image`/`logo_dimensions`، 403 `logo_owner_only`؛ حد 20/ساعة |
+| DELETE | `/api/v1/businesses/{id}/logo` | إزالة الشعار — صاحب المشروع فقط (204) |
 
 ## النظام المالي (المرحلة 2) — البادئة `/api/v1/businesses/{business_id}`
 

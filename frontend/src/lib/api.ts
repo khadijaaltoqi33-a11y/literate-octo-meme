@@ -81,6 +81,7 @@ export type Business = {
     fixed_expenses: FixedExpense[]; fixed_expenses_total_baisa: number; fixed_expenses_total: string;
     payment_methods: string[]; aggregate_consent: boolean;
   };
+  logo_version: string | null;
 };
 
 /** Authenticated file download (CSV/Excel/PDF). Saves via a temporary object URL. */
@@ -102,13 +103,13 @@ export async function apiDownload(path: string, fallbackName: string, retry = tr
 }
 
 /** Multipart upload with CSRF header. */
-export async function apiUpload<T>(path: string, file: File, retry = true): Promise<T> {
+export async function apiUpload<T>(path: string, file: File, retry = true, method: "POST" | "PUT" = "POST"): Promise<T> {
   const fd = new FormData();
   fd.append("file", file);
   const res = await fetch(`/api/v1${path}`, {
-    method: "POST", body: fd, credentials: "same-origin", headers: { "x-csrf-token": await ensureCsrf() },
+    method, body: fd, credentials: "same-origin", headers: { "x-csrf-token": await ensureCsrf() },
   });
-  if (res.status === 401 && retry && (await refreshSession())) return apiUpload<T>(path, file, false);
+  if (res.status === 401 && retry && (await refreshSession())) return apiUpload<T>(path, file, false, method);
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data?.error ?? { code: "upload_failed", message_ar: "تعذّر رفع الملف", message_en: "Upload failed" });
   return data as T;

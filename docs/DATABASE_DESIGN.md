@@ -304,7 +304,10 @@ S = قبل الخصم، D = الخصم، T = الإجمالي، P = المدفو
 ## 6. الترحيلات والنسخ الاحتياطي
 - Alembic: ترحيل لكل تغيير، مع `downgrade` مختبر؛ قيود الأسماء موحّدة (`naming_convention`).
 - الترحيلات: `0001_foundation` → `0002_finance` → `0003_ai_assistant` → `0004_intelligence` → `0005_job_partial_status`
-  → `0006_passport_portals` → `0007_account_rights` (عمود `users.deletion_requested_at` + فهرس جزئي للحسابات بانتظار الحذف).
+  → `0006_passport_portals` → `0007_account_rights` (عمود `users.deletion_requested_at` + فهرس جزئي للحسابات بانتظار الحذف)
+  → `0008_business_logos` (جدول `business_logos`: مفتاحه `business_id` مع `ON DELETE CASCADE`، المحتوى `bytea` بصيغة WebP فقط
+  ≤ 512 KB و≤ 512×512 بقيود CHECK، `sha256` للتخزين المؤقت؛ RLS مُفعّل ومفروض بسياسة `business_logos_tenant`
+  وصلاحيات SELECT/INSERT/UPDATE/DELETE لـ `dafter_app`). يُحذف الشعار تلقائياً مع مشروعه (وبالتالي مع حذف الحساب).
 - الأوامر: `cd backend && alembic upgrade head` (بدور `dafter_migrator`)؛ مجموعة الاختبارات تنفّذ `downgrade base` ثم
   `upgrade head` على `dafter_test` في كل تشغيل، فالتراجع مختبَر فعلاً.
 - **تمرين نسخ/استعادة نُفّذ فعلاً في المرحلة 7** (على بيانات العرض التركيبية): `pg_dump -Fc` (0.55 ث، 4.8 MB) ثم `pg_restore`

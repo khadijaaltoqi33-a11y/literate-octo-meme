@@ -41,7 +41,8 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Cache-Control"] = "no-store"
+        if not response.headers.get("Cache-Control", "").startswith("private,"):
+            response.headers["Cache-Control"] = "no-store"   # default; a route may opt into private (browser-only) caching
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
         if get_settings().cookie_secure:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"

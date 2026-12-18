@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/misc";
 import { Money } from "@/components/ui/money";
 import { StatusBadge } from "@/components/dashboard/status";
+import { BusinessLogo } from "@/components/business/business-logo";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n } from "@/lib/i18n";
 import { api } from "@/lib/api";
@@ -46,9 +47,13 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <section className="flex flex-wrap items-end justify-between gap-4 animate-fade-up">
-        <div>
+        <div className="flex items-center gap-4">
+          {biz && <BusinessLogo businessId={biz.id} name={biz.name} version={biz.logo_version}
+            className="size-16 rounded-2xl text-xl shadow-sm md:size-20" />}
+          <div>
           <h1 className="text-2xl font-bold text-brand md:text-3xl" data-testid="welcome">{greeting}{locale === "ar" ? "،" : ","} {firstName} 👋</h1>
           <p className="mt-1 text-muted">{biz?.name}{biz?.is_demo && <Badge variant="gold" className="ms-2">{m.common.demoData}</Badge>}</p>
+          </div>
         </div>
         <Button asChild><Link href="/app/transactions/new"><Plus />{f.dash.newTxn}</Link></Button>
       </section>

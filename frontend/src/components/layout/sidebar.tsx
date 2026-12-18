@@ -3,6 +3,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Lock } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { BusinessLogo } from "@/components/business/business-logo";
+import type { Business } from "@/lib/api";
 import { NAV, type NavItem } from "@/lib/nav";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -35,7 +37,7 @@ export function NavLink({ item, onNavigate }: { item: NavItem; onNavigate?: () =
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ business }: { business?: Business }) {
   const { m } = useI18n();
   const groups = ["main", "finance", "intelligence", "account"] as const;
   return (
@@ -49,6 +51,16 @@ export function Sidebar() {
           </div>
         ))}
       </nav>
+      {business && (
+        <Link href="/app/settings" className="m-3 flex items-center gap-3 rounded-2xl bg-white/6 p-3 transition-colors hover:bg-white/10"
+          data-testid="sidebar-business">
+          <BusinessLogo businessId={business.id} name={business.name} version={business.logo_version} className="size-11 text-sm" />
+          <span className="min-w-0">
+            <span className="block truncate font-display text-sm font-semibold text-white">{business.name}</span>
+            <span className="block truncate text-xs text-sidebar-fg/75">{m.wilayats[business.wilayat as keyof typeof m.wilayats] ?? business.wilayat}</span>
+          </span>
+        </Link>
+      )}
     </aside>
   );
 }

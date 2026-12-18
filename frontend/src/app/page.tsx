@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, MessagesSquare, ShieldCheck, Sparkles } from "lucide-react";
-import { Logo } from "@/components/brand/logo";
+import { Logo, LogoFull } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PreferenceToggles } from "@/components/layout/preference-toggles";
@@ -31,6 +31,7 @@ export default function Landing() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 pb-16 pt-8 md:pt-16">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.35fr_1fr]">
         <section className="max-w-3xl animate-fade-up">
           <Badge variant="gold" className="mb-5">{m.landing.phaseNote}</Badge>
           <h1 className="text-3xl font-bold leading-[1.4] text-brand md:text-5xl md:leading-[1.35]">{m.landing.hero}</h1>
@@ -41,6 +42,10 @@ export default function Landing() {
             <Button asChild size="lg" variant="gold" data-testid="landing-demo"><Link href="/demo"><Sparkles />{locale === "ar" ? "تجربة الحكام (عرض توضيحي)" : "Judge demo"}</Link></Button>
           </div>
         </section>
+        <div className="mx-auto w-full max-w-[22rem] animate-fade-up [animation-delay:120ms] lg:max-w-md">
+          <LogoFull priority className="w-full shadow-[0_24px_60px_-30px_rgb(18_76_64/0.45)]" />
+        </div>
+        </div>
         <section className="mt-16 grid gap-4 md:grid-cols-3">
           {features.map(({ icon: Icon, t, d }) => (
             <div key={t} className="rounded-2xl border border-border bg-card p-6">

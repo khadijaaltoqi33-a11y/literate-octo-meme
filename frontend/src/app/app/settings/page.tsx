@@ -10,6 +10,7 @@ import { useCurrentBusiness } from "@/lib/use-business";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AccountPrivacy } from "@/components/account/account-privacy";
+import { LogoSettings } from "@/components/business/logo-settings";
 
 export default function SettingsPage() {
   const { m, locale } = useI18n();
@@ -32,6 +33,7 @@ export default function SettingsPage() {
             <div className="flex gap-1.5 pt-1"><Badge variant="brand">{m.topbar.role[user.role]}</Badge>{user.is_demo && <Badge variant="gold">{m.common.demoAccount}</Badge>}</div>
           </CardContent>
         </Card>
+        {biz && <LogoSettings business={biz} />}
         <Card>
           <CardHeader><CardTitle>{m.settings.appearance}</CardTitle></CardHeader>
           <CardContent className="space-y-5">
@@ -55,7 +57,7 @@ export default function SettingsPage() {
             </div>
           </CardContent>
         </Card>
-        <Card className="md:col-span-2">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary" />{m.settings.security}</CardTitle>
             <CardDescription>{m.settings.securityNote}</CardDescription>

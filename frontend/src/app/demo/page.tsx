@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Building2, CakeSlice, Clock, Flame, Landmark, ListChecks, MapPinned, Palmtree, Play, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
-import { Logo } from "@/components/brand/logo";
+import { Building2, Clock, Landmark, ListChecks, MapPinned, Play, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
+import { Logo, LogoFull } from "@/components/brand/logo";
+import { BusinessLogo } from "@/components/business/business-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,7 +19,8 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useDemoText } from "@/messages/demo";
 
-const ICON: Record<OwnerAccount, typeof CakeSlice> = { umsalem: CakeSlice, aisha: Flame, maryam: Palmtree };
+/** Logos of the fictional demo businesses (static copies of the ones seeded into their accounts). */
+const DEMO_LOGO: Record<OwnerAccount, string> = { umsalem: "/demo-logos/umsalem.webp", aisha: "/demo-logos/aisha.webp", maryam: "/demo-logos/maryam.webp" };
 
 export default function DemoPage() {
   const { d, locale } = useDemoText();
@@ -56,6 +58,7 @@ export default function DemoPage() {
         <PreferenceToggles />
       </header>
       <main className="mx-auto max-w-6xl space-y-10 px-5 pb-16" data-testid="demo-page">
+        <div className="flex flex-wrap items-center justify-between gap-8">
         <section className="max-w-3xl animate-fade-up">
           <Badge variant="gold" className="mb-4" data-testid="demo-synthetic"><Sparkles />{d.badge}</Badge>
           <h1 className="font-display text-3xl font-bold text-brand md:text-5xl md:leading-[1.3]">{d.page.title}</h1>
@@ -66,6 +69,8 @@ export default function DemoPage() {
             <Badge variant="outline"><WifiOff />{locale === "ar" ? "بدون واجهات مدفوعة" : "No paid APIs"}</Badge>
           </div>
         </section>
+        <LogoFull priority className="hidden w-56 shrink-0 animate-fade-up md:block lg:w-64" />
+        </div>
 
         <section className="grid gap-3 md:grid-cols-3">
           {d.page.acts.map((a, i) => (
@@ -91,14 +96,14 @@ export default function DemoPage() {
                 <h2 id="choose" className="font-display text-xl font-semibold">{d.page.choose}</h2>
                 <div className="grid gap-4 md:grid-cols-3">
                   {st.profiles.map((p, i) => {
-                    const Icon = ICON[p.account];
                     const story = d.profiles[p.account];
                     return (
                       <article key={p.account} data-testid={`demo-profile-${p.account}`}
                         className={cn("group flex flex-col rounded-2xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md animate-fade-up",
                           i === 0 ? "border-primary/40 ring-1 ring-primary/20" : "border-border")} style={{ animationDelay: `${120 + i * 70}ms` }}>
                         <div className="flex items-start justify-between gap-2">
-                          <span className="grid size-12 place-items-center rounded-2xl bg-mint text-primary"><Icon className="size-6" /></span>
+                          <BusinessLogo businessId={p.account} name={p.business} src={DEMO_LOGO[p.account]}
+                            className="size-24 rounded-3xl text-2xl shadow-sm transition group-hover:scale-[1.03]" />
                           <div className="flex flex-col items-end gap-1">
                             {i === 0 && <Badge variant="brand">{d.page.recommended}</Badge>}
                             <Badge variant="gold">{m.common.demoData}</Badge>

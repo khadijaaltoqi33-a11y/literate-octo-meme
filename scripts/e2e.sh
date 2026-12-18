@@ -15,5 +15,5 @@ pnpm -s build >/dev/null
 pnpm -s exec next start -p 3001 > /tmp/dafter-e2e-web.log 2>&1 & WEB_PID=$!
 trap 'kill $API_PID $WEB_PID 2>/dev/null || true' EXIT
 for i in $(seq 1 30); do curl -sf http://localhost:3001/login >/dev/null && curl -sf http://127.0.0.1:8001/health >/dev/null && break; sleep 1; done
-mkdir -p "$ROOT/docs/screenshots/phase1" "$ROOT/docs/screenshots/phase2" "$ROOT/docs/screenshots/phase3" "$ROOT/docs/screenshots/phase4" "$ROOT/docs/screenshots/phase5" "$ROOT/docs/screenshots/phase6" "$ROOT/docs/screenshots/phase7"
+mkdir -p "$ROOT/docs/screenshots/phase1" "$ROOT/docs/screenshots/phase2" "$ROOT/docs/screenshots/phase3" "$ROOT/docs/screenshots/phase4" "$ROOT/docs/screenshots/phase5" "$ROOT/docs/screenshots/phase6" "$ROOT/docs/screenshots/phase7" "$ROOT/docs/screenshots/branding"
 DEMO_ACCOUNT_PASSWORD="$DEMO_ACCOUNT_PASSWORD" E2E_BASE_URL=http://localhost:3001 pnpm -s exec playwright test --trace off "$@"

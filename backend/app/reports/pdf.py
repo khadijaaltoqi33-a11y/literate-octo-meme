@@ -17,7 +17,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.core.money import format_omr
 from app.finance.io import METHOD_LABELS, TYPE_LABELS
@@ -112,7 +112,24 @@ L = {
 MAX_TXN_ROWS = 400
 
 
-def build_pdf(*, lang: str, business_name: str, is_demo: bool, dash: DashboardOut, txns: list[TxnOut]) -> bytes:
+def _logo_flowable(logo: bytes, align: str) -> Image | None:
+    """The stored logo is already a server re-encoded WebP; converted to PNG for the PDF (transparency kept)."""
+    from PIL import Image as PILImage
+    try:
+        with PILImage.open(io.BytesIO(logo), formats=("WEBP",)) as im:
+            png = io.BytesIO()
+            im.convert("RGBA").save(png, "PNG")
+            w, h = im.size
+    except (OSError, ValueError):
+        return None
+    side = 20 * mm
+    img = Image(io.BytesIO(png.getvalue()), width=side * min(1, w / h), height=side * min(1, h / w))
+    img.hAlign = align
+    return img
+
+
+def build_pdf(*, lang: str, business_name: str, is_demo: bool, dash: DashboardOut, txns: list[TxnOut],
+              logo: bytes | None = None) -> bytes:
     _fonts()
     w = _Writer(lang)
     i = 0 if w.ar else 1
@@ -124,7 +141,10 @@ def build_pdf(*, lang: str, business_name: str, is_demo: bool, dash: DashboardOu
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=14 * mm, rightMargin=14 * mm, topMargin=14 * mm,
                             bottomMargin=14 * mm, title=f"{business_name} — {lab('title')}", author="DAFTER AI")
     pnl, pos, cf = dash.pnl, dash.position, dash.cash_flow
-    story: list = [w.p(f"{business_name} — {lab('title')}", w.h1),
+    story: list = []
+    if logo and (flow := _logo_flowable(logo, "RIGHT" if w.ar else "LEFT")):
+        story += [flow, Spacer(1, 2 * mm)]
+    story += [w.p(f"{business_name} — {lab('title')}", w.h1),
                    w.p(f"{lab('period')}: {dash.period['from']} → {dash.period['to']}"),
                    w.p(f"{lab('generated')}: {datetime.now(UTC).strftime('%Y-%m-%d %H:%M')} UTC", w.small)]
     if is_demo:

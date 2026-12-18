@@ -1,24 +1,26 @@
 import { cn } from "@/lib/utils";
 
-/** Original DAFTER AI mark: a notebook page bound on the right (Arabic book direction) whose ruled lines
- *  become rising growth bars, with a gold four-point spark for the intelligent assistant. */
+/** Logos are artwork on a light background: they always sit on a cream tile so they stay legible in dark mode. */
+export const LOGO_TILE = "bg-[#FBFAF6] ring-1 ring-black/5";
+
+/** The DAFTER robot (Omani kumma) cropped to its head: the compact mark for headers and loading states. */
 export function LogoMark({ className, title = "دَفْتَر AI" }: { className?: string; title?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className={cn("size-9 shrink-0", className)} role="img" aria-label={title}>
-      <rect width="64" height="64" rx="15" fill="#124C40" />
-      <rect x="14" y="13" width="33" height="38" rx="5" fill="#F8F7F2" />
-      <rect x="43" y="13" width="7" height="38" rx="3" fill="#168568" />
-      <g fill="#124C40">
-        <circle cx="46.5" cy="20" r="1.5" /><circle cx="46.5" cy="28" r="1.5" />
-        <circle cx="46.5" cy="36" r="1.5" /><circle cx="46.5" cy="44" r="1.5" />
-      </g>
-      <g fill="#168568">
-        <rect x="19" y="37" width="5" height="9" rx="1.6" />
-        <rect x="26.5" y="31" width="5" height="15" rx="1.6" />
-        <rect x="34" y="24" width="5" height="22" rx="1.6" />
-      </g>
-      <path d="M22 16.5 L23.3 20.7 L27.5 22 L23.3 23.3 L22 27.5 L20.7 23.3 L16.5 22 L20.7 20.7 Z" fill="#C7A66B" />
-    </svg>
+    <span className={cn("inline-grid size-9 shrink-0 place-items-center overflow-hidden rounded-[28%]", LOGO_TILE, className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static brand asset, already sized */}
+      <img src="/brand/dafter-mark.webp" alt={title} width={256} height={256} className="size-[92%] object-contain" decoding="async" />
+    </span>
+  );
+}
+
+/** The full logo (robot holding the دفتر book, wordmark and tagline) for hero areas. */
+export function LogoFull({ className, priority = false }: { className?: string; priority?: boolean }) {
+  return (
+    <span className={cn("inline-block overflow-hidden rounded-[2rem] p-3", LOGO_TILE, className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static brand asset */}
+      <img src="/brand/dafter-logo.webp" width={640} height={638} className="h-auto w-full" decoding="async"
+        fetchPriority={priority ? "high" : "auto"} alt="دَفْتَر — مساعدك الذكي لإدارة مشروعك" />
+    </span>
   );
 }
 

@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.service import audit
+from app.businesses.logo import logo_version
 from app.businesses.schemas import BusinessOut, FixedExpenseOut, OnboardingIn, ProfileOut
 from app.core.db import set_tenant
 from app.core.errors import AppError
@@ -84,4 +85,5 @@ async def get_business(db: AsyncSession, user: User, business_id: uuid.UUID) -> 
                              payment_methods=list(p.payment_methods), aggregate_consent=p.aggregate_consent)
     return BusinessOut(id=b.id, name=b.name, category=b.category, wilayat=b.wilayat, governorate=b.governorate,
                        currency=b.currency, is_demo=b.is_demo, my_role=role,
-                       onboarding_completed_at=b.onboarding_completed_at, created_at=b.created_at, profile=profile)
+                       onboarding_completed_at=b.onboarding_completed_at, created_at=b.created_at, profile=profile,
+                       logo_version=await logo_version(db, business_id))

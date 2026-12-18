@@ -92,6 +92,12 @@
 - **حد المعدل**: `slowapi` — دخول 5/دقيقة/IP، وكيل 20/دقيقة/مستخدم، عام 120/دقيقة.
 - **ترويسات**: HSTS، `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (الميكروفون للأصل نفسه فقط), `X-Frame-Options: DENY`.
 - **رفع الملفات (الصوت)**: قائمة أنواع MIME + فحص التوقيع (magic bytes)، ≤ 2MB، ≤ 60 ث، تحويل عبر ffmpeg بمعاملات ثابتة دون shell، أسماء ملفات عشوائية في مجلد مؤقت، حذف فوري.
+- **رفع الملفات (شعار المشروع)** `PUT /businesses/{id}/logo`: صاحب المشروع فقط (403 للعضو، 404 لمستأجر آخر)، ≤ 2MB،
+  لا يُوثق بنوع MIME المرسل: يُفتح بـ Pillow مع قصر الصيغ على PNG/JPEG/WebP (SVG وGIF وHTML مرفوضة)، فحص الأبعاد قبل فك
+  الضغط (≤ 6000 بكسل للضلع و≤ 24 مليون بكسل، و`DecompressionBomb` يُعامل كخطأ)، ثم `verify()`، ثم **إعادة ترميز** إلى WebP
+  ≤ 512 بكسل دون أي بيانات وصفية (EXIF/GPS/ICC/XMP) — فلا يُخزَّن ولا يُقدَّم أبداً البايتات الأصلية (يمنع ملفات polyglot).
+  يُقدَّم بـ `image/webp` و`nosniff` وCSP `default-src 'none'`، وتخزين مؤقت `private` فقط. حد 20 رفعاً/ساعة، ويُسجَّل
+  `business.logo_updated`/`business.logo_removed`. الجدول تحت RLS مفروض، ويُحذف مع المشروع (CASCADE).
 - **رموز المشاركة**: `secrets.token_urlsafe(32)`، تخزين SHA-256 فقط، مقارنة ثابتة الزمن.
 - **الأخطاء**: لا تتبعات مكدس للعميل في الإنتاج.
 - **التبعيات**: `pip-audit` و`pnpm audit` في المرحلة 7.
@@ -136,7 +142,7 @@
 - **تغيير كلمة المرور** `POST /auth/password`: يتطلب الحالية، يطبّق سياسة القوة، يرفض إعادة نفس الكلمة، **يُخرج كل الأجهزة
   الأخرى** (إلغاء رموز التحديث) ويصدر جلسة جديدة، ويُسجَّل `auth.password_changed`.
 - **تصدير كامل** `GET /auth/me/export`: ملف ZIP (`account.json`، ولكل مشروع `business.json`، `transactions.csv`،
-  `products.json`، `parties.json`، `consents.json`) يُقرأ تحت RLS فلا يحوي إلا بيانات المستخدم. يُسجَّل `account.exported`.
+  `products.json`، `parties.json`، `consents.json`، و`logo.webp` إن وُجد) يُقرأ تحت RLS فلا يحوي إلا بيانات المستخدم. يُسجَّل `account.exported`.
 - **حذف الحساب** `POST /auth/me/delete` (كلمة المرور + كتابة `DELETE`):
   - فوراً: إلغاء كل روابط مشاركة الجواز، إنهاء كل الجلسات، الحالة `pending_deletion`.
   - تسجيل الدخول خلال 7 أيام يلغي الطلب (`account.deletion_cancelled`).

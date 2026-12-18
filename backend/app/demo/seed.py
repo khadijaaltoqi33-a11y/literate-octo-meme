@@ -11,6 +11,7 @@ import asyncio
 import sys
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy import insert, select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -152,6 +153,34 @@ async def seed_finance() -> list[tuple[str, str, str]]:
     return out
 
 
+LOGO_DIR = Path(__file__).parent / "logos"
+
+
+async def _seed_logos(db) -> list[tuple[str, str, str]]:
+    """Demo businesses with a bundled logo (app/demo/logos/<email>.webp) get it if they have none yet. The file
+    goes through the same validation and re-encoding as an owner's upload."""
+    from app.businesses.logo import save_logo
+    from app.core.db import set_tenant
+    from app.models import BusinessLogo
+
+    out = []
+    for u in OWNERS:
+        f = LOGO_DIR / f"{u['email']}.webp"
+        if not f.is_file():
+            continue
+        user = (await db.execute(select(User).where(User.email == demo_email(u["email"])))).scalar_one()
+        for b in await list_businesses(db, user):
+            if not b.is_demo or b.logo_version:
+                continue
+            set_tenant(db, user_id=user.id, business_id=b.id)
+            await db.commit()
+            if await db.get(BusinessLogo, b.id) is None:
+                await save_logo(db, b.id, f.read_bytes())
+                await db.commit()
+                out.append((user.email or "", "logo", b.name))
+    return out
+
+
 async def seed() -> list[tuple[str, str, str]]:
     s = get_settings()
     if s.app_env == "production":
@@ -202,6 +231,7 @@ async def seed() -> list[tuple[str, str, str]]:
                 continue
             await create_business(db, user, u["business"], request=None, is_demo=True)  # type: ignore[arg-type]
             created.append((user.email or "", "business", u["business"].name))
+        created += await _seed_logos(db)
     await dispose_engine()
     return created
 

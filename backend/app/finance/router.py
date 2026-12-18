@@ -36,7 +36,7 @@ from app.finance.schemas import (
     TxnPage,
     VoidIn,
 )
-from app.models import Business
+from app.models import Business, BusinessLogo
 from app.models.finance import TXN_TYPES
 from app.platform.plans import require_feature
 from app.reports.pdf import build_pdf
@@ -243,7 +243,9 @@ async def report_pdf(period: reports.PeriodKey = "month", date_from: date | None
     txns = await svc.iter_all(ctx, svc.TxnFilters(date_from=date.fromisoformat(dash.period["from"]),
                                                   date_to=date.fromisoformat(dash.period["to"])))
     b = await _business(ctx)
-    pdf = build_pdf(lang=lang, business_name=b.name, is_demo=b.is_demo, dash=dash, txns=txns)
+    logo = await ctx.db.get(BusinessLogo, ctx.business_id)
+    pdf = build_pdf(lang=lang, business_name=b.name, is_demo=b.is_demo, dash=dash, txns=txns,
+                    logo=logo.content if logo else None)
     name = f"dafter-report-{dash.period['from']}-{dash.period['to']}.pdf"
     return Response(pdf, media_type="application/pdf", headers={"content-disposition": f'attachment; filename="{name}"'})
 

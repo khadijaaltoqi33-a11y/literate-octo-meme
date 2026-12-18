@@ -99,3 +99,4 @@ class BusinessOut(BaseModel):
     onboarding_completed_at: datetime | None
     created_at: datetime
     profile: ProfileOut | None
+    logo_version: str | None = None

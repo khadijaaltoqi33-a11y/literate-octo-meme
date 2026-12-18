@@ -23,7 +23,18 @@ from app.core.config import get_settings
 from app.core.db import apply_tenant_now, set_tenant
 from app.core.errors import AppError
 from app.core.security import hash_password, password_problems, verify_password
-from app.models import AuditLog, Business, BusinessMember, ConsentRecord, Party, Product, RefreshToken, ShareGrant, User
+from app.models import (
+    AuditLog,
+    Business,
+    BusinessLogo,
+    BusinessMember,
+    ConsentRecord,
+    Party,
+    Product,
+    RefreshToken,
+    ShareGrant,
+    User,
+)
 
 GRACE_DAYS = 7
 DEMO_PROTECTED = AppError(403, "demo_account_protected", "الحسابات التجريبية المشتركة لا يمكن تغيير كلمة مرورها أو حذفها",
@@ -118,6 +129,8 @@ async def export_account(db: AsyncSession, user: User, request: Request) -> byte
             z.writestr(folder + "consents.json", json.dumps(
                 [_cols(c, ["consent_type", "version", "granted", "subject_id", "created_at"]) for c in cons],
                 ensure_ascii=False, indent=2))
+            if (logo := await db.get(BusinessLogo, bid)) is not None:   # as stored: re-encoded WebP
+                z.writestr(folder + "logo.webp", logo.content)
     set_tenant(db, user_id=user.id)
     await audit(db, "account.exported", request=request, actor_user_id=user.id)
     await db.commit()

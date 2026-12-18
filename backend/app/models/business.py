@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, LargeBinary, SmallInteger, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -59,3 +59,20 @@ class BusinessMember(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
     member_role: Mapped[str] = mapped_column(String(10), default="owner")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class BusinessLogo(Timestamps, Base):
+    """The business's logo, stored after validation and re-encoding to WebP (metadata stripped)."""
+    __tablename__ = "business_logos"
+    __table_args__ = (
+        CheckConstraint("mime IN ('image/webp')", name="mime"),
+        CheckConstraint("octet_length(content) <= 524288", name="size"),
+        CheckConstraint("width BETWEEN 1 AND 512 AND height BETWEEN 1 AND 512", name="dims"),
+    )
+    business_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("businesses.id", ondelete="CASCADE"), primary_key=True)
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    mime: Mapped[str] = mapped_column(String(20))
+    width: Mapped[int] = mapped_column(SmallInteger)
+    height: Mapped[int] = mapped_column(SmallInteger)
+    sha256: Mapped[str] = mapped_column(String(64))
