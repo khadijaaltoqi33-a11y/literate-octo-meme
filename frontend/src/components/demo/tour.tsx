@@ -120,7 +120,7 @@ function Panel({ tour }: { tour: Tour }) {
   if (tour.collapsed) {
     return (
       <button onClick={() => setTour({ ...tour, collapsed: false })} data-testid="tour-expand" aria-label={d.tour.expand}
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] end-3 z-40 flex items-center gap-2 rounded-full bg-brand px-3 py-2 lg:px-4 lg:py-2.5 text-sm font-semibold text-white shadow-xl transition hover:brightness-110 lg:bottom-5 lg:end-5">
+        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] end-3 z-40 flex items-center gap-2 rounded-full bg-brand px-3 py-2 dark:bg-[#124c40] lg:px-4 lg:py-2.5 text-sm font-semibold text-white shadow-xl transition hover:brightness-110 lg:bottom-5 lg:end-5">
         <Sparkles className="size-4 text-accent" /><span className="hidden lg:inline">{d.tour.title}</span>
         <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs tabular-nums">{Math.min(tour.step + 1, total)}/{total}</span>
         <Maximize2 className="size-3.5 opacity-70" />
@@ -135,7 +135,7 @@ function Panel({ tour }: { tour: Tour }) {
     <>
       <aside role="complementary" aria-label={d.tour.title} data-testid="demo-tour" data-step={finished ? "done" : step.key}
         className="fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 max-h-[60dvh] overflow-y-auto rounded-2xl border border-brand/20 bg-card/98 shadow-2xl ring-1 ring-black/5 backdrop-blur animate-fade-up lg:inset-x-auto lg:bottom-5 lg:end-5 lg:w-[23rem]">
-        <header className="flex items-center gap-2 rounded-t-2xl bg-brand px-4 py-2.5 text-white">
+        <header className="flex items-center gap-2 rounded-t-2xl bg-brand px-4 py-2.5 text-white dark:bg-[#124c40]">
           <Sparkles className="size-4 text-accent" />
           <p className="font-display text-sm font-semibold">{d.tour.title}</p>
           <span className="ms-auto text-xs tabular-nums opacity-80" data-testid="tour-counter">
