@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منصة دفتر</title>
+<meta name="claude:search" content="محاكاة تفاعلية كاملة لمنصة دفتر، مساعد محاسبي ذكي للمشاريع الصغيرة باللغة العربية. يختار الزائر مشروعاً تجريبياً ويتصفح لوحة المؤشرات والمعاملات والمساعد الذي يسجّل المبيعات من جملة عربية بعد التأكيد، وحاسبة التسعير والتقارير والجواز المالي وبوابتي التمويل والتنمية. واجهة من اليمين لليسار بالأخضر الداكن والذهبي مع شعار الروبوت بالكمة العمانية، وكل البيانات اصطناعية.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f8f7f2,#0f1a18);--card:light-dark(#fff,#15211e);--ink:light-dark(#182522,#e8f5ef);--muted:light-dark(#5b6b66,#9bb0a9);
+--brand:light-dark(#124c40,#e8f5ef);--pri:light-dark(#127a5e,#3fbf95);--pri-ink:light-dark(#fff,#0b2620);--mint:light-dark(#e8f5ef,#16302a);
+--line:light-dark(#e3e1d8,#24352f);--soft:light-dark(#f1efe7,#1b2a26);--gold:#c7a66b;--gold-ink:light-dark(#7d6233,#d9be8a);--gold-bg:light-dark(#fff4dc,#2a2418);
+--bad:light-dark(#b4442f,#e57a63);--warn:light-dark(#9a6512,#e0a84a);--side:light-dark(#124c40,#0b2620);--side-ink:light-dark(#d8ece4,#c9e2d8);--tile:#fbfaf6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;line-height:1.25;margin:0;color:var(--brand)}
+h1{font-size:clamp(28px,4.2vw,46px)}h2{font-size:22px}h3{font-size:17px}
+p{margin:0}a{color:var(--pri)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+img{max-width:100%}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.muted{color:var(--muted)}.small{font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid transparent;background:var(--pri);color:var(--pri-ink);font-weight:600;text-decoration:none}
+.btn:hover{filter:brightness(1.06)}
+.btn.sec{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn.gold{background:var(--gold-bg);color:var(--gold-ink);border-color:color-mix(in srgb,var(--gold) 50%,transparent)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn.danger{background:transparent;color:var(--bad);border-color:var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:13px;background:var(--mint);color:var(--pri);white-space:nowrap}
+.badge.gold{background:var(--gold-bg);color:var(--gold-ink);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.badge.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.tile{display:inline-grid;place-items:center;background:var(--tile);border:1px solid rgba(0,0,0,.06);overflow:hidden;flex:none}
+.tile img{width:100%;height:100%;object-fit:contain}
+.init{display:inline-grid;place-items:center;background:var(--mint);color:var(--pri);font-family:Alexandria,sans-serif;font-weight:700;flex:none}
+.sim{background:var(--gold-bg);color:var(--gold-ink);border-bottom:1px solid color-mix(in srgb,var(--gold) 40%,transparent);font-size:14px;text-align:center;padding:6px 16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.stack-y>*+*{margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:600;color:var(--muted);text-align:start;font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px}
+textarea{min-height:90px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.chip[aria-pressed=true]{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+
+/* landing */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.brand b{font-family:Alexandria,sans-serif;font-size:22px;color:var(--brand)}
+.brand i{font-style:normal;font-size:12px;font-weight:600;border:1px solid var(--gold);color:var(--gold-ink);border-radius:6px;padding:0 5px}
+.hero{display:grid;gap:40px;align-items:center;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);padding-block:28px 56px}
+.hero .logo{border-radius:32px;padding:14px;background:var(--tile);box-shadow:0 30px 60px -36px rgba(18,76,64,.55)}
+.lead{font-size:18px;color:var(--muted);margin-top:16px;max-width:60ch}
+.band{background:var(--side);color:var(--side-ink);padding-block:clamp(28px,4vw,56px)}
+.band h2,.band h3{color:#fff}
+.steps{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));counter-reset:s}
+.steps div{background:rgba(255,255,255,.06);border-radius:16px;padding:16px}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.hero .logo{max-width:340px;margin:auto}}
+
+/* demo */
+.biz{display:flex;flex-direction:column;gap:10px}
+.biz ul{margin:0;padding:0;list-style:none;font-size:15px;flex:1}
+.biz li{display:flex;gap:8px}.biz li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--pri);margin-top:10px;flex:none}
+
+/* app shell */
+.app{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);color:var(--side-ink);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:14px 12px;overflow-y:auto}
+.side .brand b{color:#fff}.side .brand i{color:#d9be8a;border-color:#d9be8a}
+.nav{display:flex;flex-direction:column;gap:2px;margin-top:14px;flex:1}
+.nav p{font-size:12px;opacity:.6;margin:14px 12px 4px}
+.nav a{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border-radius:12px;color:var(--side-ink);text-decoration:none;font-size:15px}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a[aria-current=page]{background:rgba(255,255,255,.13);color:#fff;font-weight:600;box-shadow:inset -3px 0 0 var(--gold)}
+.nav svg{width:18px;height:18px;flex:none}
+.sbiz{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:16px;padding:10px;margin-top:12px;color:#fff;text-decoration:none}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:10px;min-height:64px;padding:0 max(16px,3vw);flex-wrap:wrap}
+main.view{padding:24px max(16px,3vw) 60px;max-width:1240px}
+.mnav{display:none}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{display:none}
+.mnav{display:flex;gap:6px;overflow-x:auto;padding:8px max(16px,3vw);border-bottom:1px solid var(--line);background:var(--card)}
+.mnav a{flex:none;min-height:38px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:14px}
+.mnav a[aria-current=page]{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}}
+
+.kpi .v{font-family:Alexandria,sans-serif;font-size:26px;font-weight:600;color:var(--ink);margin-top:4px}
+.kpi .d{font-size:13px;margin-top:2px}
+.up{color:var(--pri)}.down{color:var(--bad)}
+.kpi.hl{background:linear-gradient(160deg,var(--mint),var(--card) 70%)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:220px;padding-top:10px;border-bottom:1px solid var(--line)}
+.bars .m{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
+.bars .pair{display:flex;align-items:flex-end;gap:2px;height:100%;width:100%;justify-content:center}
+.bars .pair span{width:42%;max-width:16px;border-radius:4px 4px 0 0;min-height:2px}
+.bars .r{background:var(--pri)}.bars .e{background:var(--gold)}
+.mlab{display:flex;gap:6px;font-size:12px;color:var(--muted)}.mlab span{flex:1;text-align:center}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted)}.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;background:var(--c)}
+.hrow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.hrow .t{height:10px;border-radius:999px;background:var(--soft)}.hrow .t i{display:block;height:100%;border-radius:999px;background:var(--pri)}
+.rec{display:flex;gap:12px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.rec .dot{width:10px;height:10px;border-radius:50%;margin-top:8px;flex:none;background:var(--pri)}
+.rec.warn .dot{background:var(--warn)}.rec.bad .dot{background:var(--bad)}
+
+/* assistant */
+.chat{display:flex;flex-direction:column;gap:12px;min-height:320px;max-height:62vh;overflow-y:auto;padding:4px}
+.msg{max-width:82%;padding:12px 14px;border-radius:16px;white-space:pre-line}
+.msg.me{align-self:flex-start;background:var(--pri);color:var(--pri-ink);border-end-start-radius:4px}
+.msg.ai{align-self:flex-end;background:var(--card);border:1px solid var(--line);border-end-end-radius:4px}
+.prev{border:1px dashed var(--pri);border-radius:14px;padding:12px;margin-top:10px;background:var(--mint);color:var(--ink);white-space:normal}
+.prev dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:15px}.prev dt{color:var(--muted)}.prev dd{margin:0;font-weight:600}
+.score{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pri) calc(var(--s)*1%),var(--soft) 0);flex:none}
+.score div{width:118px;height:118px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center}
+.score b{font-family:Alexandria,sans-serif;font-size:36px;color:var(--brand);line-height:1}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,20,18,.5)}
+.toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:fit-content;max-width:92vw;background:var(--side);color:#fff;padding:10px 18px;border-radius:12px;z-index:50;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.msg{max-width:94%}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="sim" role="note">محاكاة تفاعلية لمنصة دفتر تعمل في المتصفح فقط — كل الأرقام والمشاريع اصطناعية، والمساعد هنا محلّل قواعد بسيط وليس نموذج الذكاء الاصطناعي الحقيقي.</div>
+<div id="root"><p class="wrap" style="padding-block:40px">جارٍ تحميل منصة دفتر…</p></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const omr = b => { const s = Math.abs(Math.round(b)); const r = Math.floor(s/1000), f = s%1000; return (b<0?'−':'') + r.toLocaleString('en-US') + '.' + String(f).padStart(3,'0'); };
+const money = b => `<span class="num">${omr(b)}</span> ر.ع`;
+const pct = (a,b) => b ? Math.round((a-b)/Math.abs(b)*1000)/10 : null;
+const pad = n => String(n).padStart(2,'0');
+const ds = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+const daysAgo = n => { const d = new Date(TODAY); d.setDate(d.getDate()-n); return d; };
+const dayDiff = (a,b) => Math.round((parseD(b)-parseD(a))/86400000);
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const mkey = s => s.slice(0,7);
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(()=>el.classList.remove('on'), 2600); }
+
+/* ---------- synthetic businesses ---------- */
+const BIZ = {
+  umsalem: { name:'حلويات أم سالم', owner:'أم سالم', wil:'إبراء', kind:'حلوى بيتية', logo:'img/umsalem.webp', seed:11,
+    prods:[{n:'حلوى عمانية',k:['حلوى','حلوه','حلاوة'],p:3500,c:1700,w:5},{n:'كيك زعفران',k:['كيك','كيكة','كيكه'],p:12000,c:5200,w:2},{n:'لقيمات (علبة)',k:['لقيمات','لقيمة'],p:2000,c:800,w:4},{n:'خبز رخال',k:['رخال','خبز'],p:1500,c:600,w:3}],
+    fixed:[['إيجار المطبخ','rent',60000],['غاز','gas',6500],['كهرباء وماء','util',14000]],
+    vari:[['تغليف','pack',2500],['توصيل','delivery',1500]], cust:['فندق الشرقية','مقهى الواحة','قاعة الأفراح','أم محمد'], daily:3, credit:.12, draw:.8,
+    story:['نمو المبيعات في المواسم والأعياد','ارتفاع مصاريف التغليف الشهر الماضي','طلب حفل زواج آجل لم يُحصّل منذ 48 يوماً'] },
+  aisha: { name:'عطور وبخور عائشة', owner:'عائشة', wil:'دماء والطائيين', kind:'بخور وعطور', logo:'img/aisha.webp', seed:23,
+    prods:[{n:'بخور فاخر',k:['بخور'],p:8000,c:3500,w:4},{n:'دهن عود (تولة)',k:['دهن','عود','تولة'],p:25000,c:13000,w:1},{n:'مخمرية',k:['مخمرية','مخمريه'],p:6000,c:2600,w:3},{n:'طقم هدايا',k:['طقم','هدية','هدايا'],p:18000,c:8500,w:1}],
+    fixed:[['إيجار المحل','rent',90000],['كهرباء','util',18000]],
+    vari:[['تغليف هدايا','pack',3000],['إعلانات','ads',5000]], cust:['محل النخبة','أم خالد','مركز الهدايا'], daily:2, credit:.08, draw:.97,
+    story:['مبيعات موسمية قوية قبل الأعياد','شراء مخزون عود كبير هذا الأسبوع','السيولة أقل من الحد المريح'] },
+  maryam: { name:'سعفيات مريم', owner:'مريم', wil:'بدية', kind:'حرف يدوية', logo:'img/maryam.webp', seed:37,
+    prods:[{n:'سلة سعف كبيرة',k:['سلة','سله','سلال'],p:9000,c:3000,w:3},{n:'حصيرة',k:['حصيرة','حصير'],p:15000,c:5500,w:1},{n:'سفرة سعف',k:['سفرة','سفره'],p:5000,c:1700,w:3},{n:'هدية تراثية',k:['هدية','تراثية'],p:7000,c:2500,w:2}],
+    fixed:[['إيجار ركن السوق','rent',35000]],
+    vari:[['سعف ومواد','material',4000],['نقل','delivery',2000]], cust:['فندق القلعة','متجر التراث','بازار مطرح'], daily:2, credit:.15, draw:.85,
+    story:['موسم الشتاء والسياحة','طلبية فندق آجلة منذ 40 يوماً','ارتفاع رسوم المعارض'] },
+};
+const CAT = {rent:'إيجار',gas:'غاز',util:'كهرباء وماء',pack:'تغليف',delivery:'توصيل ونقل',ads:'إعلانات',material:'مواد خام',fees:'رسوم معارض',other:'أخرى',stock:'مشتريات بضاعة'};
+const METHOD = {cash:'نقد',bank:'تحويل بنكي',credit:'آجل'};
+const TYPE = {sale:'بيع',expense:'مصروف',purchase:'شراء بضاعة',collection:'تحصيل من عميل',withdrawal:'سحب المالك'};
+const OUT = t => t.type==='expense'||t.type==='purchase'||t.type==='withdrawal';
+const SEASON = [1.1,1,1.35,1.5,1.1,0.9,0.85,0.9,1,1.05,1.15,1.3];
+
+function generate(key){
+  const b = BIZ[key], r = rng(b.seed), tx = []; let id = 0;
+  const start = new Date(TODAY.getFullYear(), TODAY.getMonth()-11, 1);
+  const pick = () => { const tot = b.prods.reduce((s,p)=>s+p.w,0); let x = r()*tot; for (const p of b.prods){ if ((x-=p.w) < 0) return p; } return b.prods[0]; };
+  const cogsByMonth = {};
+  for (let d = new Date(start); d <= TODAY; d.setDate(d.getDate()+1)){
+    const date = ds(d), season = SEASON[d.getMonth()] * (0.85 + 0.3*(d - start)/(TODAY - start + 1));
+    const n = Math.floor(r()*b.daily*2*season);
+    for (let i=0;i<n;i++){
+      const p = pick(), q = 1 + Math.floor(r()*(p.p > 10000 ? 2 : 4));
+      const cr = r() < b.credit, party = cr ? b.cust[Math.floor(r()*b.cust.length)] : '';
+      const amt = p.p*q;
+      tx.push({id:'s'+(id++),date,type:'sale',product:p.n,qty:q,amount:amt,method:cr?'credit':(r()<.7?'cash':'bank'),party,src:'seed'});
+      cogsByMonth[mkey(date)] = (cogsByMonth[mkey(date)]||0) + p.c*q;
+      if (cr){ const lag = 8 + Math.floor(r()*30), cd = new Date(d); cd.setDate(cd.getDate()+lag);
+        if (cd <= TODAY && r() < .85) tx.push({id:'s'+(id++),date:ds(cd),type:'collection',amount:amt,method:r()<.5?'cash':'bank',party,desc:`تحصيل من ${party}`,src:'seed'}); }
+    }
+    if (d.getDate()===5) for (const [label,cat,amt] of b.fixed) tx.push({id:'s'+(id++),date,type:'expense',cat,amount:amt,method:'bank',desc:label,src:'seed'});
+    if (d.getDay()===4) for (const [label,cat,amt] of b.vari) tx.push({id:'s'+(id++),date,type:'expense',cat,amount:Math.round(amt*(0.7+r()*0.8)/100)*100,method:'cash',desc:label,src:'seed'});
+  }
+  for (const [m,c] of Object.entries(cogsByMonth)) for (const day of [3,17]){
+    const date = `${m}-${pad(day)}`; if (parseD(date) > TODAY) continue;
+    tx.push({id:'s'+(id++),date,type:'purchase',cat:'stock',amount:Math.round(c*0.5*(0.9+r()*0.2)/100)*100,method:'bank',desc:'مواد وبضاعة',src:'seed'});
+  }
+  // story events (fixed, so the demo tells the same story every time)
+  if (key==='umsalem'){ tx.push({id:'st1',date:ds(daysAgo(48)),type:'sale',product:'كيك زعفران',qty:7,amount:84000,method:'credit',party:'قاعة الأفراح',src:'seed'});
+    const lm = new Date(TODAY.getFullYear(), TODAY.getMonth()-1, 12); tx.push({id:'st2',date:ds(lm),type:'expense',cat:'pack',amount:38000,method:'bank',desc:'علب تغليف للأعياد',src:'seed'}); }
+  if (key==='aisha') tx.push({id:'st1',date:ds(daysAgo(3)),type:'purchase',cat:'stock',amount:620000,method:'bank',desc:'مخزون عود كمبودي',src:'seed'});
+  if (key==='maryam'){ tx.push({id:'st1',date:ds(daysAgo(40)),type:'sale',product:'حصيرة',qty:8,amount:120000,method:'credit',party:'فندق القلعة',src:'seed'});
+    tx.push({id:'st2',date:ds(daysAgo(6)),type:'expense',cat:'fees',amount:60000,method:'bank',desc:'رسوم معرض الحرف',src:'seed'}); }
+  // the owner takes most of each month's profit home (not an expense: reduces cash only)
+  const net = {}; for (const t of tx){ const m = mkey(t.date); if (t.type==='sale'){ const p = b.prods.find(x=>x.n===t.product); net[m] = (net[m]||0) + t.amount - p.c*t.qty; } if (t.type==='expense') net[m] = (net[m]||0) - t.amount; }
+  for (const [m,v] of Object.entries(net)){ const date = `${m}-28`; if (parseD(date) > TODAY || v <= 0) continue; tx.push({id:'s'+(id++),date,type:'withdrawal',amount:Math.round(v*b.draw/1000)*1000,method:'bank',desc:'سحب شخصي للمالك',src:'seed'}); }
+  return tx.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+const SEED = {}; for (const k in BIZ) SEED[k] = generate(k);
+const OPENING = {umsalem:450000, aisha:520000, maryam:300000};
+
+/* ---------- state (survives a republish via claude.hot) ---------- */
+let S = {biz:'umsalem', added:{umsalem:[],aisha:[],maryam:[]}, period:'month', chat:{}, txf:'all', q:''};
+const LOGOS = {};
+const all = (k=S.biz) => SEED[k].concat(S.added[k]||[]).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+const B = () => BIZ[S.biz];
+const prod = (k,n) => BIZ[k].prods.find(p=>p.n===n);
+
+/* ---------- deterministic calculations (integer baisa) ---------- */
+function range(period){
+  const y = TODAY.getFullYear(), m = TODAY.getMonth();
+  if (period==='month') return [ds(new Date(y,m,1)), ds(TODAY), ds(new Date(y,m-1,1)), ds(new Date(y,m,0))];
+  if (period==='last') return [ds(new Date(y,m-1,1)), ds(new Date(y,m,0)), ds(new Date(y,m-2,1)), ds(new Date(y,m-1,0))];
+  return [ds(new Date(y,m-11,1)), ds(TODAY), null, null];
+}
+function pnl(k, from, to){
+  let sales=0,cogs=0,exp=0,count=0; const cats={}, byProd={};
+  for (const t of all(k)){ if (t.date<from||t.date>to) continue; count++;
+    if (t.type==='sale'){ const p = prod(k,t.product); const c = p ? p.c*t.qty : 0; sales+=t.amount; cogs+=c;
+      const e = byProd[t.product] ||= {n:t.product,q:0,rev:0,cost:0}; e.q+=t.qty; e.rev+=t.amount; e.cost+=c; }
+    if (t.type==='expense'){ exp+=t.amount; cats[t.cat]=(cats[t.cat]||0)+t.amount; } }
+  const gross = sales-cogs, net = gross-exp;
+  return {sales,cogs,gross,exp,net,count,cats,margin: sales? Math.round(net/sales*1000)/10 : null, prods:Object.values(byProd).sort((a,b)=>(b.rev-b.cost)-(a.rev-a.cost))};
+}
+function position(k, upto=ds(TODAY)){
+  let cash = OPENING[k]; const rec = {};
+  for (const t of all(k)){ if (t.date>upto) continue;
+    if (t.type==='sale'){ if (t.method==='credit'){ const r = rec[t.party] ||= {party:t.party,amt:0,oldest:null,items:[]}; r.amt+=t.amount; r.items.push({date:t.date,amt:t.amount}); } else cash+=t.amount; }
+    if (t.type==='collection'){ cash+=t.amount; const r = rec[t.party] ||= {party:t.party,amt:0,items:[]}; r.amt-=t.amount; let left=t.amount; for (const it of r.items){ const take=Math.min(left,it.amt); it.amt-=take; left-=take; if(!left)break; } }
+    if (OUT(t)) cash-=t.amount; }
+  const recs = Object.values(rec).filter(r=>r.amt>0).map(r=>{ const open = r.items.filter(i=>i.amt>0); return {...r, oldest: open.length? open[0].date : null}; }).sort((a,b)=>b.amt-a.amt);
+  return {cash, recs, receivables: recs.reduce((s,r)=>s+r.amt,0)};
+}
+function monthly(k){
+  const out = [];
+  for (let i=11;i>=0;i--){ const a = new Date(TODAY.getFullYear(), TODAY.getMonth()-i, 1), z = new Date(a.getFullYear(), a.getMonth()+1, 0);
+    const p = pnl(k, ds(a), ds(z > TODAY ? TODAY : z)); let out_=0, in_=0;
+    for (const t of all(k)){ if (t.date<ds(a)||t.date>ds(z)) continue; if (OUT(t)) out_+=t.amount; if ((t.type==='sale'&&t.method!=='credit')||t.type==='collection') in_+=t.amount; }
+    out.push({label:MONTHS[a.getMonth()], key:ds(a).slice(0,7), rev:p.sales, exp:p.exp+p.cogs, net:p.net, cin:in_, cout:out_, cash:position(k, ds(z > TODAY ? TODAY : z)).cash, partial: z > TODAY}); }
+  return out;
+}
+function recommendations(k){
+  const out = [], pos = position(k), m = monthly(k), full = m.filter(x=>!x.partial);
+  for (const r of pos.recs.filter(x=>x.oldest && dayDiff(x.oldest, ds(TODAY))>30).slice(0,2)){ const age = r.oldest ? dayDiff(r.oldest, ds(TODAY)) : 0; if (age > 30) out.push({lvl:'bad', t:`مبلغ آجل من ${r.party} لم يُحصّل منذ ${age} يوماً`, d:`المستحق: ${omr(r.amt)} ر.ع. ذكّر العميل أو اتفق على موعد سداد.`}); }
+  const avgOut = Math.round(full.slice(-3).reduce((s,x)=>s+x.cout,0)/3);
+  if (pos.cash < avgOut) out.push({lvl:'bad', t:'السيولة أقل من مصاريف شهر واحد', d:`الرصيد النقدي ${omr(pos.cash)} ر.ع مقابل متوسط خروج شهري ${omr(avgOut)} ر.ع (آخر 3 أشهر). أجّل المشتريات غير العاجلة.`});
+  if (full.length >= 2){ const [a,b] = full.slice(-2); const now = range('last'), prev = [range('last')[2], range('last')[3]];
+    const ca = pnl(k, now[0], now[1]).cats, cb = pnl(k, prev[0], prev[1]).cats;
+    for (const c in ca){ const ch = pct(ca[c], cb[c]||0); if (cb[c] && ch > 25 && ca[c] > 10000) out.push({lvl:'warn', t:`مصروف «${CAT[c]}» ارتفع ${ch}% الشهر الماضي`, d:`${omr(ca[c])} ر.ع مقابل ${omr(cb[c])} ر.ع في الشهر الذي قبله.`}); }
+    void a; void b; }
+  const yr = pnl(k, range('year')[0], ds(TODAY)); const top = yr.prods[0];
+  if (top) out.push({lvl:'ok', t:`«${top.n}» أكثر منتجاتك ربحاً هذه السنة`, d:`ربح ${omr(top.rev-top.cost)} ر.ع من ${top.q} وحدة. حافظ على توفّره في المواسم.`});
+  return out;
+}
+function passport(k){
+  const m = monthly(k), full = m.filter(x=>!x.partial), months = m.filter(x=>x.rev>0).length;
+  const yr = pnl(k, range('year')[0], ds(TODAY)), pos = position(k);
+  const avgOut = full.reduce((s,x)=>s+x.cout,0)/Math.max(1,full.length), avgSales = yr.sales/12;
+  const s1 = Math.round(Math.min(months,12)/12*25);
+  const s2 = Math.round(Math.max(0, Math.min(yr.margin||0, 40))/40*25);
+  const s3 = Math.round(Math.max(0, Math.min(pos.cash/avgOut, 3))/3*25);
+  const ratio = pos.receivables/Math.max(1,avgSales); const s4 = Math.round(Math.max(0, Math.min(1, (1.5-ratio)/1.25))*25);
+  return {score:s1+s2+s3+s4, parts:[['انتظام التسجيل',s1,`${months} من 12 شهراً فيها سجلات`],['هامش الربح',s2,`صافي الهامش ${yr.margin}%`],['السيولة',s3,`النقد يغطي ${(pos.cash/avgOut).toFixed(1)} شهر من المصاريف`],['التحصيل',s4,`الذمم = ${(ratio*100).toFixed(0)}% من متوسط المبيعات الشهرية`]], yr, pos, avgSales};
+}
+
+/* ---------- pieces ---------- */
+const IC = {
+  dash:'<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>', bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',
+  tx:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', box:'<path d="M21 8 12 3 3 8l9 5 9-5zM3 8v8l9 5 9-5V8"/>',
+  users:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-6"/>', wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',
+  calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>', rep:'<path d="M14 3H6v18h12V7zM14 3v4h4M9 17v-3M12 17v-6M15 17v-4"/>',
+  shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>', gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  bank:'<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>', map:'<path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'
+};
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const NAV = [['الأساسي',[['dashboard','لوحة التحكم','dash'],['assistant','المساعد الذكي','bot']]],
+  ['المالية',[['transactions','المعاملات','tx'],['products','المنتجات','box'],['parties','العملاء والموردون','users'],['cashflow','التدفق النقدي والتوقع','wallet']]],
+  ['الذكاء المالي',[['pricing','التسعير الذكي','calc'],['reports','التقارير','rep'],['passport','الجواز المالي','shield']]],
+  ['الحساب',[['settings','الإعدادات','gear']]]];
+const OWNER_VIEWS = NAV.flatMap(g=>g[1].map(x=>x[0]));
+const brand = (inv) => `<a class="brand" href="#home" aria-label="دفتر — الصفحة الرئيسية"><span class="tile" style="width:40px;height:40px;border-radius:12px"><img src="img/dafter-mark.webp" alt=""></span><b>دَفْتَر</b><i>AI</i></a>`;
+function bizLogo(k, size=44, radius=12){
+  const src = LOGOS[k] || BIZ[k].logo;
+  return src ? `<span class="tile" style="width:${size}px;height:${size}px;border-radius:${radius}px"><img src="${esc(src)}" alt="${esc(BIZ[k].name)}"></span>`
+    : `<span class="init" style="width:${size}px;height:${size}px;border-radius:${radius}px" role="img" aria-label="${esc(BIZ[k].name)}">${esc(BIZ[k].name.split(' ').slice(1,3).map(w=>w[0]).join(''))}</span>`;
+}
+const kpi = (label, v, sub='', hl=false) => `<div class="card kpi${hl?' hl':''}"><p class="muted small">${label}</p><p class="v">${v}</p>${sub?`<p class="d">${sub}</p>`:''}</div>`;
+const delta = (a,b,invert=false) => { const c = pct(a,b); if (c===null) return '<span class="muted">لا مقارنة</span>'; const good = invert ? c<=0 : c>=0; return `<span class="${good?'up':'down'} num">${c>0?'+':''}${c}%</span> <span class="muted">عن الفترة السابقة</span>`; };
+const periodChips = () => `<div class="chips" role="group" aria-label="الفترة">${[['month','هذا الشهر'],['last','الشهر الماضي'],['year','آخر 12 شهراً']].map(([k,l])=>`<button class="chip" data-period="${k}" aria-pressed="${S.period===k}">${l}</button>`).join('')}</div>`;
+
+/* ---------- views ---------- */
+const V = {};
+V.home = () => `
+<div class="wrap"><header class="top">${brand()}<div class="row"><a class="btn sec sm" href="#demo">تسجيل الدخول</a></div></header>
+<section class="hero">
+  <div><span class="badge gold">نسخة عرض الهاكثون — شمال الشرقية، سلطنة عُمان</span>
+    <h1 style="margin-top:14px">دفتر حساباتك الذكي… يفهم لهجتك ويحسب عنك</h1>
+    <p class="lead">سجّل مبيعاتك ومصاريفك بالكتابة أو بالصوت، واعرف ربحك الحقيقي، وخلّ دفتر ينبّهك قبل لا تصير المشكلة.</p>
+    <div class="row" style="margin-top:26px"><a class="btn" href="#demo">ابدأ التجربة</a><a class="btn gold" href="#demo">تجربة الحكام (عرض توضيحي)</a></div></div>
+  <img class="logo" src="img/dafter-logo.webp" alt="دَفْتَر — مساعدك الذكي لإدارة مشروعك" width="640" height="638">
+</section></div>
+<section class="band"><div class="wrap stack-y"><h2>كيف يعمل دفتر</h2>
+  <div class="steps">${[['تكلّم مع دفترك','«بعت 3 كيك زعفران نقداً» — يفهم الجملة ويعرض لك المعاملة قبل الحفظ.'],['يحسب بدقة','كل المبالغ بالبيسة وبثلاث خانات، وقيد مزدوج خلف كل معاملة.'],['ينبّهك مبكراً','ديون متأخرة، مصاريف ترتفع، سيولة تنخفض — مع الأرقام التي تثبت ذلك.'],['يفتح باب التمويل','جواز مالي موقّع تشاركه مع جهة التمويل بموافقتك فقط.']].map(([t,d])=>`<div><h3>${t}</h3><p style="margin-top:6px">${d}</p></div>`).join('')}</div></div></section>
+<div class="wrap" style="padding-block:40px"><div class="grid g3">${[['بلهجتك','اكتب أو تكلم مثل ما تتكلم مع أهلك.'],['أرقام دقيقة','كل الحسابات بالبيسة وبقواعد ثابتة، مو تخمين.'],['خصوصيتك أولاً','بيانات كل مشروع معزولة، ولا مشاركة إلا بموافقتك.']].map(([t,d])=>`<div class="card"><h3>${t}</h3><p class="muted" style="margin-top:6px">${d}</p></div>`).join('')}</div>
+<p class="muted small" style="margin-top:24px;text-align:center">هذه محاكاة عرض. المنصة الحقيقية تعمل بخادم FastAPI وقاعدة PostgreSQL مع عزل صفوف، ومساعد ذكاء اصطناعي فعلي.</p></div>`;
+
+V.demo = () => `
+<div class="wrap"><header class="top">${brand()}</header>
+<section class="row between" style="align-items:center;gap:24px;padding-block:10px 28px">
+  <div style="max-width:62ch"><span class="badge gold">عرض توضيحي · بيانات اصطناعية</span><h1 style="margin-top:12px">تجربة الحكام</h1>
+  <p class="lead">اختر مشروعاً تجريبياً وتنقّل بين اللوحة والمساعد والتسعير والجواز المالي. ما تضيفه يبقى في هذه الصفحة فقط.</p></div>
+  <img src="img/dafter-logo.webp" alt="" style="width:200px;border-radius:28px;padding:10px;background:var(--tile)">
+</section>
+<h2>اختر مشروعاً للبدء</h2>
+<div class="grid g3" style="margin-top:14px">${Object.entries(BIZ).map(([k,b],i)=>`
+  <article class="card biz" style="${i===0?'border-color:var(--pri)':''}">
+    <div class="row between" style="align-items:flex-start">${bizLogo(k,96,24)}<div class="row" style="flex-direction:column;align-items:flex-end;gap:6px">${i===0?'<span class="badge">مقترح للجولة</span>':''}<span class="badge gold">بيانات تجريبية</span></div></div>
+    <p class="small" style="color:var(--pri);margin-top:6px">${b.kind}</p><h3 style="font-size:20px">${b.name}</h3><p class="muted small">${b.wil} · ${b.prods.map(p=>p.n).join('، ')}</p>
+    <ul>${b.story.map(s=>`<li>${s}</li>`).join('')}</ul>
+    <button class="btn" data-enter="${k}">ابدأ الجولة</button>
+  </article>`).join('')}</div>
+<h2 style="margin-top:34px">أدوار أخرى</h2>
+<div class="grid g3" style="margin:14px 0 50px">
+  <div class="card row">${icon('bank')}<b>بوابة جهة التمويل</b><a class="btn sec sm" style="margin-inline-start:auto" href="#financier">فتح</a></div>
+  <div class="card row">${icon('map')}<b>بوابة التنمية الاقتصادية</b><a class="btn sec sm" style="margin-inline-start:auto" href="#economy">فتح</a></div>
+  <div class="card"><b>بوابة الإدارة</b><p class="muted small" style="margin-top:4px">في المنصة الحقيقية فقط، ولا دخول بنقرة واحدة للمدير.</p></div>
+</div></div>`;
+
+V.dashboard = () => {
+  const [f,t,pf,pt] = range(S.period), p = pnl(S.biz,f,t), prev = pf ? pnl(S.biz,pf,pt) : null, pos = position(S.biz), m = monthly(S.biz), recs = recommendations(S.biz);
+  const max = Math.max(...m.map(x=>Math.max(x.rev,x.exp)),1), hour = new Date().getHours();
+  const recent = all().slice(-6).reverse();
+  return `
+<section class="row between" style="gap:16px"><div class="row" style="gap:16px">${bizLogo(S.biz,76,20)}<div><h1 style="font-size:clamp(24px,3vw,32px)">${hour<12?'صباح الخير':'مساء الخير'}، ${esc(B().owner)}</h1><p class="muted">${esc(B().name)} · <span class="badge gold">بيانات تجريبية</span></p></div></div>
+<div class="row"><a class="btn sec" href="#assistant">${icon('bot').replace('<svg','<svg width="18"')} اسأل دفتر</a><button class="btn" data-new>+ معاملة جديدة</button></div></section>
+<section class="row between" style="margin-top:26px"><div><h2>لوحة المؤشرات المالية</h2><p class="muted small">محسوبة من ${p.count} معاملة في الفترة ${f} ← ${t}</p></div>${periodChips()}</section>
+<div class="grid g4" style="margin-top:14px">
+  ${kpi('إجمالي المبيعات', money(p.sales), prev?delta(p.sales,prev.sales):'')}
+  ${kpi('مجمل الربح', money(p.gross), `تكلفة البضاعة المباعة ${omr(p.cogs)} ر.ع`)}
+  ${kpi('المصروفات التشغيلية', money(p.exp), prev?delta(p.exp,prev.exp,true):'')}
+  ${kpi('صافي الربح', money(p.net), prev?delta(p.net,prev.net):`الهامش ${p.margin}%`, true)}
+  ${kpi('هامش صافي الربح', `<span class="num">${p.margin ?? '—'}%</span>`, 'صافي الربح ÷ المبيعات')}
+  ${kpi('الرصيد النقدي الآن', money(pos.cash), 'الصندوق + البنك', true)}
+  ${kpi('مستحق لك من العملاء', money(pos.receivables), `${pos.recs.length} عميل`)}
+  ${kpi('عدد المعاملات', `<span class="num">${p.count}</span>`, 'في الفترة المختارة')}
+</div>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><div class="row between"><h3>الإيرادات والمصروفات شهرياً</h3><div class="legend"><span style="--c:var(--pri)">الإيرادات</span><span style="--c:var(--gold)">المصروفات + تكلفة البضاعة</span></div></div>
+    <div class="bars" role="img" aria-label="أعمدة الإيرادات والمصروفات لآخر 12 شهراً">${m.map(x=>`<div class="m" title="${x.label}: إيرادات ${omr(x.rev)} · مصروفات ${omr(x.exp)}"><div class="pair"><span class="r" style="height:${x.rev/max*100}%"></span><span class="e" style="height:${x.exp/max*100}%"></span></div></div>`).join('')}</div>
+    <div class="mlab">${m.map((x,i)=>`<span>${i%2?'':x.label.slice(0,3)}</span>`).join('')}</div></div>
+  <div class="card stack-y"><h3>تنبيهات وتوصيات</h3>${recs.slice(0,4).map(r=>`<div class="rec ${r.lvl}"><span class="dot"></span><div><b>${esc(r.t)}</b><p class="muted small">${esc(r.d)}</p></div></div>`).join('') || '<p class="muted">لا تنبيهات الآن.</p>'}</div>
+</div>
+<div class="card" style="margin-top:16px"><div class="row between"><h3>آخر المعاملات</h3><a href="#transactions">عرض الكل</a></div>${txTable(recent)}</div>`;
+};
+
+function txTable(list, withDelete=false){
+  if (!list.length) return '<p class="muted" style="padding:16px 0">لا توجد معاملات مطابقة.</p>';
+  return `<div class="scroll"><table class="stack"><thead><tr><th>التاريخ</th><th>النوع</th><th>الوصف</th><th>الدفع</th><th>المبلغ</th>${withDelete?'<th></th>':''}</tr></thead><tbody>${list.map(t=>`<tr>
+    <td class="num">${t.date}</td><td><span class="badge${OUT(t)?' gold':''}">${TYPE[t.type]}</span></td>
+    <td>${esc(t.type==='sale'?`${t.product} × ${t.qty}${t.party?' — '+t.party:''}`:(t.desc||CAT[t.cat]||''))}${t.src!=='seed'?` <span class="badge">${t.src==='assistant'?'من المساعد':'يدوي'}</span>`:''}</td>
+    <td>${METHOD[t.method]||''}</td><td><b class="${OUT(t)?'down':''}">${OUT(t)?'−':''}${money(t.amount)}</b></td>
+    ${withDelete?`<td>${t.src!=='seed'?`<button class="btn danger sm" data-del="${esc(t.id)}">حذف</button>`:''}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+}
+
+V.transactions = () => {
+  const list = all().filter(t=>(S.txf==='all'||t.type===S.txf) && (!S.q || JSON.stringify([t.product,t.desc,t.party]).includes(S.q))).reverse();
+  return `<section class="row between"><div><h1 style="font-size:30px">المعاملات</h1><p class="muted">${list.length} معاملة${list.length>150?' — يظهر أحدث 150':''}</p></div><button class="btn" data-new>+ معاملة جديدة</button></section>
+  <div class="card" style="margin-top:16px"><div class="row between" style="margin-bottom:10px"><div class="chips" role="group" aria-label="نوع المعاملة">${[['all','الكل'],...Object.entries(TYPE)].map(([k,l])=>`<button class="chip" data-txf="${k}" aria-pressed="${S.txf===k}">${l}</button>`).join('')}</div>
+  <div style="width:min(100%,260px)"><label for="q" class="sr">بحث</label><input id="q" type="search" placeholder="ابحث بمنتج أو عميل" value="${esc(S.q)}"></div></div>${txTable(list.slice(0,150), true)}</div>`;
+};
+
+V.products = () => { const yr = pnl(S.biz, range('year')[0], ds(TODAY)); const sold = Object.fromEntries(yr.prods.map(p=>[p.n,p]));
+  return `<h1 style="font-size:30px">المنتجات</h1><p class="muted">الأسعار والتكلفة والربح خلال آخر 12 شهراً</p>
+  <div class="card" style="margin-top:16px"><div class="scroll"><table class="stack"><thead><tr><th>المنتج</th><th>السعر</th><th>التكلفة</th><th>هامش الوحدة</th><th>المباع</th><th>الربح</th></tr></thead><tbody>
+  ${B().prods.map(p=>{ const s = sold[p.n]||{q:0,rev:0,cost:0}; return `<tr><td><b>${p.n}</b></td><td>${money(p.p)}</td><td>${money(p.c)}</td><td class="num">${Math.round((p.p-p.c)/p.p*100)}%</td><td class="num">${s.q}</td><td><b class="up">${money(s.rev-s.cost)}</b></td></tr>`; }).join('')}</tbody></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>توزيع الربح على المنتجات</h3>${(()=>{ const mx = Math.max(...yr.prods.map(p=>p.rev-p.cost),1); return yr.prods.map(p=>`<div class="hrow"><span>${p.n}</span><span class="t"><i style="width:${(p.rev-p.cost)/mx*100}%"></i></span><span class="num">${omr(p.rev-p.cost)}</span></div>`).join(''); })()}</div>`; };
+
+V.parties = () => { const pos = position(S.biz);
+  return `<h1 style="font-size:30px">العملاء والموردون</h1><p class="muted">الذمم المفتوحة وأعمارها — المستحق الإجمالي ${money(pos.receivables)}</p>
+  <div class="card" style="margin-top:16px">${pos.recs.length?`<div class="scroll"><table class="stack"><thead><tr><th>العميل</th><th>المستحق</th><th>أقدم مبلغ مفتوح</th><th>العمر</th><th></th></tr></thead><tbody>${pos.recs.map(r=>{ const age = r.oldest?dayDiff(r.oldest,ds(TODAY)):0; return `<tr><td><b>${esc(r.party)}</b></td><td>${money(r.amt)}</td><td class="num">${r.oldest||'—'}</td><td>${age>30?`<span class="badge bad">${age} يوماً</span>`:`<span class="badge">${age} يوماً</span>`}</td><td><button class="btn sec sm" data-collect="${esc(r.party)}">تسجيل تحصيل</button></td></tr>`; }).join('')}</tbody></table></div>`:'<p class="muted">لا ذمم مفتوحة.</p>'}</div>
+  <div class="card" style="margin-top:16px"><h3>الموردون</h3><p class="muted" style="margin-top:6px">مشتريات البضاعة في هذا المشروع مدفوعة بالتحويل، فلا مستحقات للموردين حالياً.</p></div>`; };
+
+V.cashflow = () => { const m = monthly(S.biz), full = m.filter(x=>!x.partial).slice(-3), net = Math.round(full.reduce((s,x)=>s+x.cin-x.cout,0)/full.length), pos = position(S.biz);
+  const fc = [1,2,3].map(i=>({label:MONTHS[(TODAY.getMonth()+i)%12], cash:pos.cash+net*i}));
+  return `<h1 style="font-size:30px">التدفق النقدي والتوقع</h1><p class="muted">الرصيد في نهاية كل شهر، ثم توقع 3 أشهر بمتوسط صافي التدفق لآخر 3 أشهر مكتملة (${omr(net)} ر.ع شهرياً)</p>
+  <div class="grid g3" style="margin-top:16px">${kpi('الرصيد الآن', money(pos.cash), '', true)}${kpi('متوسط الداخل الشهري', money(Math.round(full.reduce((s,x)=>s+x.cin,0)/full.length)))}${kpi('متوسط الخارج الشهري', money(Math.round(full.reduce((s,x)=>s+x.cout,0)/full.length)))}</div>
+  <div class="card" style="margin-top:16px"><div class="row between"><h3>اتجاه الرصيد النقدي</h3><div class="legend"><span style="--c:var(--pri)">فعلي</span><span style="--c:var(--gold)">متوقع</span></div></div><svg id="cash" width="100%" height="260" role="img" aria-label="خط الرصيد النقدي الشهري مع التوقع"></svg>
+  <p class="muted small">التوقع تقدير بسيط وليس وعداً؛ المنصة الحقيقية لا تتوقع قبل 3 أشهر مكتملة وتعرض نطاق ثقة.</p></div>
+  <div class="card" style="margin-top:16px"><div class="scroll"><table class="stack"><thead><tr><th>الشهر</th><th>الداخل</th><th>الخارج</th><th>الرصيد آخر الشهر</th></tr></thead><tbody>${m.map(x=>`<tr><td>${x.label}${x.partial?' (حتى اليوم)':''}</td><td>${money(x.cin)}</td><td>${money(x.cout)}</td><td><b>${money(x.cash)}</b></td></tr>`).join('')}${fc.map(x=>`<tr><td>${x.label} <span class="badge gold">متوقع</span></td><td></td><td></td><td>${money(x.cash)}</td></tr>`).join('')}</tbody></table></div></div>`; };
+
+function drawCash(){
+  const svg = $('#cash'); if (!svg) return; const W = svg.clientWidth || 600, H = 260, P = 40;
+  const m = monthly(S.biz), full = m.filter(x=>!x.partial).slice(-3), net = Math.round(full.reduce((s,x)=>s+x.cin-x.cout,0)/full.length), pos = position(S.biz);
+  const pts = m.map(x=>x.cash), fc = [1,2,3].map(i=>pos.cash+net*i), allv = pts.concat(fc), mn = Math.min(0,...allv), mx = Math.max(...allv,1);
+  const X = i => W - P/2 - i*(W-P*1.5)/(allv.length-1), Y = v => H-28-(v-mn)/(mx-mn)*(H-48);
+  const line = (arr, off) => arr.map((v,i)=>`${i?'L':'M'}${X(i+off).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+  const ticks = [mn, (mn+mx)/2, mx].map(v=>`<line x1="${P/2}" x2="${W-P/2}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${W-4}" y="${Y(v)-4}" font-size="12" fill="var(--muted)" text-anchor="end" direction="ltr">${Math.round(v/1000).toLocaleString('en-US')}</text>`).join('');
+  svg.innerHTML = ticks + `<path d="${line(pts,0)}" fill="none" stroke="var(--pri)" stroke-width="2.5"/><path d="${line([pts[pts.length-1]].concat(fc), pts.length-1)}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-dasharray="6 5"/>`
+    + allv.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="var(--card)" stroke="${i<pts.length?'var(--pri)':'var(--gold)'}" stroke-width="2"><title>${omr(v)} ر.ع</title></circle>`).join('')
+    + m.concat(fc.map((_,i)=>({label:MONTHS[(TODAY.getMonth()+i+1)%12]}))).map((x,i)=>i%2?'':`<text x="${X(i)}" y="${H-6}" font-size="12" fill="var(--muted)" text-anchor="middle">${x.label.slice(0,3)}</text>`).join('');
+}
+
+V.pricing = () => `<h1 style="font-size:30px">التسعير الذكي</h1><p class="muted">احسب السعر الذي يغطي التكلفة ويحقق الهامش الذي تريده</p>
+<div class="grid g2" style="margin-top:16px"><form class="card grid g2" id="pf" onsubmit="return false">
+  <div style="grid-column:1/-1"><label for="pp">المنتج</label><select id="pp">${B().prods.map((p,i)=>`<option value="${i}">${p.n}</option>`).join('')}</select></div>
+  <div><label for="pm">تكلفة المواد للوحدة (ر.ع)</label><input id="pm" inputmode="decimal" value="${omr(B().prods[0].c)}"></div>
+  <div><label for="pk">التغليف للوحدة (ر.ع)</label><input id="pk" inputmode="decimal" value="0.300"></div>
+  <div><label for="ph">وقت العمل للوحدة (دقيقة)</label><input id="ph" inputmode="numeric" value="20"></div>
+  <div><label for="pr">قيمة ساعة عملك (ر.ع)</label><input id="pr" inputmode="decimal" value="1.500"></div>
+  <div><label for="po">نصيب الوحدة من المصاريف الثابتة (ر.ع)</label><input id="po" inputmode="decimal" value="0.400"></div>
+  <div><label for="pg">الهامش المطلوب (%)</label><input id="pg" inputmode="numeric" value="35"></div>
+</form><div class="card" id="pres"></div></div>`;
+const toB = v => { const m = String(v).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').match(/^\d+(?:\.\d{0,3})?$/); if (!m) return null; const [a,b=''] = m[0].split('.'); return Number(a)*1000 + Number((b+'000').slice(0,3)); };
+function priceCalc(){
+  const el = $('#pres'); if (!el) return; const p = B().prods[Number($('#pp').value)];
+  const mat = toB($('#pm').value), pk = toB($('#pk').value), mins = Number($('#ph').value), rate = toB($('#pr').value), oh = toB($('#po').value), g = Number($('#pg').value);
+  if ([mat,pk,rate,oh].includes(null) || !(mins>=0) || !(g>=0 && g<90)) { el.innerHTML = '<p class="down">تحقق من الأرقام: مبالغ بثلاث خانات كحد أقصى، والهامش بين 0 و89%.</p>'; return; }
+  const labor = Math.round(rate*mins/60), cost = mat+pk+labor+oh, price = Math.ceil(cost/(1-g/100)/100)*100, diff = p.p - price;
+  el.innerHTML = `<h3>${p.n}</h3><p class="muted small">التكلفة الكاملة للوحدة</p><p style="font-size:28px;font-family:Alexandria" >${money(cost)}</p>
+  ${[['المواد',mat],['التغليف',pk],['وقت العمل',labor],['المصاريف الثابتة',oh]].map(([l,v])=>`<div class="hrow"><span>${l}</span><span class="t"><i style="width:${v/cost*100}%"></i></span><span class="num">${omr(v)}</span></div>`).join('')}
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><p class="muted small">السعر المقترح بهامش ${g}% (مقرّب لأعلى 100 بيسة)</p><p style="font-size:34px;font-family:Alexandria;color:var(--pri)">${money(price)}</p>
+  <p style="margin-top:8px">سعرك الحالي ${money(p.p)} — ${diff>=0?`<span class="up">أعلى من المقترح بـ ${omr(diff)} ر.ع</span>`:`<span class="down">أقل من المقترح بـ ${omr(-diff)} ر.ع؛ راجع السعر أو التكلفة</span>`}.</p>`;
+}
+
+V.reports = () => { const [f,t] = range(S.period), p = pnl(S.biz,f,t), pos = position(S.biz), mx = Math.max(...Object.values(p.cats),1);
+  const rows = [['إجمالي المبيعات',p.sales],['تكلفة البضاعة المباعة',-p.cogs],['مجمل الربح',p.gross],['المصروفات التشغيلية',-p.exp],['صافي الربح',p.net]];
+  return `<section class="row between"><div><h1 style="font-size:30px">التقارير</h1><p class="muted">${f} ← ${t}</p></div>${periodChips()}</section>
+  <div class="grid g2" style="margin-top:16px"><div class="card"><div class="row between"><h3>قائمة الدخل</h3><button class="btn sec sm" id="copyrep">نسخ الملخص</button></div><table><tbody>${rows.map(([l,v],i)=>`<tr${i===2||i===4?' style="font-weight:700"':''}><td>${l}</td><td style="text-align:end">${money(v)}</td></tr>`).join('')}<tr><td>هامش صافي الربح</td><td style="text-align:end" class="num">${p.margin ?? '—'}%</td></tr></tbody></table></div>
+  <div class="card"><h3>المصروفات حسب التصنيف</h3>${Object.entries(p.cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="hrow"><span>${CAT[c]}</span><span class="t"><i style="width:${v/mx*100}%;background:var(--gold)"></i></span><span class="num">${omr(v)}</span></div>`).join('') || '<p class="muted">لا مصروفات.</p>'}
+  <h3 style="margin-top:18px">المركز المالي الآن</h3><table><tbody><tr><td>النقد</td><td style="text-align:end">${money(pos.cash)}</td></tr><tr><td>الذمم المدينة</td><td style="text-align:end">${money(pos.receivables)}</td></tr></tbody></table></div></div>
+  <p class="muted small" style="margin-top:12px">في المنصة الحقيقية يُنزَّل التقرير PDF بشعار المشروع، وExcel وCSV.</p>`; };
+
+V.passport = () => { const ps = passport(S.biz);
+  return `<h1 style="font-size:30px">الجواز المالي</h1><p class="muted">ملخص موثوق لأداء مشروعك تشاركه مع جهة تمويل بموافقتك</p>
+  <div class="card" style="margin-top:16px"><div class="row" style="gap:28px;align-items:center">
+    <div class="score" style="--s:${ps.score}"><div><span><b class="num">${ps.score}</b><br><span class="muted small">من 100</span></span></div></div>
+    <div style="flex:1;min-width:240px"><div class="row">${bizLogo(S.biz,56,14)}<div><h2>${esc(B().name)}</h2><p class="muted small">${esc(B().wil)} · ${esc(B().kind)} · رمز تحقق تجريبي <span class="num">DFT-${S.biz.slice(0,3).toUpperCase()}-${ps.score}${new Date().getFullYear()}</span></p></div></div>
+    ${ps.parts.map(([l,s,d])=>`<div class="hrow" style="grid-template-columns:minmax(0,9em) minmax(0,1fr) auto"><span>${l}</span><span class="t"><i style="width:${s/25*100}%"></i></span><span class="num">${s}/25</span></div><p class="muted small" style="margin:-2px 0 6px">${d}</p>`).join('')}</div></div></div>
+  <div class="grid g3" style="margin-top:16px">${kpi('مبيعات آخر 12 شهراً', money(ps.yr.sales))}${kpi('صافي الربح', money(ps.yr.net), `هامش ${ps.yr.margin}%`)}${kpi('متوسط المبيعات الشهرية', money(Math.round(ps.avgSales)))}</div>
+  <div class="card" style="margin-top:16px"><h3>المشاركة</h3><p class="muted" style="margin-top:6px">لا تُشارك أي بيانات إلا بموافقة صريحة، ولمدة محددة، ويمكن إلغاؤها في أي وقت. في هذه المحاكاة يظهر الجواز في بوابة جهة التمويل لتوضيح الفكرة.</p><a class="btn sec" href="#financier" style="margin-top:12px">رؤية الجواز كما تراه جهة التمويل</a></div>`; };
+
+V.settings = () => `<h1 style="font-size:30px">الإعدادات</h1>
+<div class="grid g2" style="margin-top:16px"><div class="card"><h3>شعار المشروع</h3><p class="muted small" style="margin-top:4px">PNG أو JPEG أو WebP حتى 2 ميغابايت. في هذه المحاكاة يُصغَّر الشعار في متصفحك ولا يُرفع لأي خادم.</p>
+  <div class="row" style="margin-top:14px;gap:16px">${bizLogo(S.biz,96,22)}<div class="row"><input type="file" id="logo" accept="image/png,image/jpeg,image/webp" hidden><button class="btn" id="up">رفع شعار جديد</button>${LOGOS[S.biz]?'<button class="btn sec" id="rm">إرجاع الشعار الأصلي</button>':''}</div></div></div>
+  <div class="card"><h3>بيانات المشروع</h3><table><tbody><tr><td class="muted">الاسم</td><td>${esc(B().name)}</td></tr><tr><td class="muted">النشاط</td><td>${esc(B().kind)}</td></tr><tr><td class="muted">الولاية</td><td>${esc(B().wil)}، شمال الشرقية</td></tr><tr><td class="muted">العملة</td><td>ريال عماني (3 خانات)</td></tr></tbody></table>
+  <button class="btn danger" id="reset" style="margin-top:12px">إعادة بيانات العرض لهذا المشروع</button></div></div>`;
+
+V.financier = () => `<div class="wrap"><header class="top">${brand()}<a class="btn sec sm" href="#demo">رجوع للعرض</a></header>
+<span class="badge gold">بوابة جهة التمويل · جهة وهمية</span><h1 style="margin-top:10px">صندوق التمويل التجريبي</h1><p class="lead">جوازات مالية شاركها أصحابها مع الصندوق بموافقتهم. لا يرى الصندوق المعاملات التفصيلية.</p>
+<div class="card" style="margin:20px 0 50px"><div class="scroll"><table class="stack"><thead><tr><th>المشروع</th><th>الولاية</th><th>الدرجة</th><th>مبيعات 12 شهراً</th><th>الهامش</th><th>الذمم</th></tr></thead><tbody>
+${Object.keys(BIZ).map(k=>{ const ps = passport(k); return `<tr><td><div class="row">${bizLogo(k,40,10)}<b>${BIZ[k].name}</b></div></td><td>${BIZ[k].wil}</td><td><b class="num">${ps.score}</b>/100</td><td>${money(ps.yr.sales)}</td><td class="num">${ps.yr.margin}%</td><td>${money(ps.pos.receivables)}</td></tr>`; }).join('')}</tbody></table></div></div></div>`;
+
+const PANEL = [['إبراء',214,'حلويات وأكل بيتي',412000],['المضيبي',156,'زراعة',388000],['بدية',98,'حرف يدوية',265000],['القابل',73,'خدمات',301000],['وادي بني خالد',61,'سياحة وضيافة',342000],['دماء والطائيين',88,'عطور وبخور',356000],['سناو',121,'محلات صغيرة',294000]];
+V.economy = () => { const mx = Math.max(...PANEL.map(x=>x[1])), mx2 = Math.max(...PANEL.map(x=>x[3]));
+  return `<div class="wrap"><header class="top">${brand()}<a class="btn sec sm" href="#demo">رجوع للعرض</a></header>
+  <span class="badge gold">بوابة التنمية الاقتصادية · لوحة اصطناعية</span><h1 style="margin-top:10px">إبراء تتصدر عدد المشاريع المسجلة في شمال الشرقية</h1><p class="lead">بيانات مجمّعة بلا هويات، وتُخفى أي ولاية فيها أقل من 5 مشاريع. كل الأرقام هنا اصطناعية للعرض.</p>
+  <div class="grid g2" style="margin:20px 0 50px"><div class="card"><h3>عدد المشاريع حسب الولاية</h3>${PANEL.map(x=>`<div class="hrow"><span>${x[0]}</span><span class="t"><i style="width:${x[1]/mx*100}%"></i></span><span class="num">${x[1]}</span></div>`).join('')}</div>
+  <div class="card"><h3>متوسط المبيعات الشهرية للمشروع (ر.ع)</h3>${PANEL.map(x=>`<div class="hrow"><span>${x[0]}</span><span class="t"><i style="width:${x[3]/mx2*100}%;background:var(--gold)"></i></span><span class="num">${omr(x[3])}</span></div>`).join('')}<p class="muted small" style="margin-top:10px">القطاع الأبرز: ${PANEL.map(x=>`${x[0]} — ${x[2]}`).join('، ')}.</p></div></div></div>`; };
+
+/* ---------- assistant (rule-based, labelled) ---------- */
+const NUMW = {'واحد':1,'وحدة':1,'وحده':1,'اثنين':2,'ثنتين':2,'ثلاث':3,'ثلاثة':3,'اربع':4,'أربع':4,'خمس':5,'ست':6,'سبع':7,'ثمان':8,'تسع':9,'عشر':10};
+const EXPK = [['إيجار','rent'],['ايجار','rent'],['غاز','gas'],['كهرب','util'],['ماء','util'],['توصيل','delivery'],['نقل','delivery'],['تغليف','pack'],['علب','pack'],['إعلان','ads'],['اعلان','ads'],['سعف','material'],['مواد','material'],['معرض','fees']];
+function parse(text){
+  const t = text.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.'), b = B();
+  const nums = [...t.matchAll(/(\d+(?:\.\d{1,3})?)\s*(ريال|ر\.?ع|بيسة)?/g)].map(m=>({v:m[1],unit:m[2],i:m.index}));
+  const amtM = t.match(/(?:بـ|ب|بسعر|بمبلغ)\s*(\d+(?:\.\d{1,3})?)/) || t.match(/(\d+(?:\.\d{1,3})?)\s*(?:ريال|ر\.?ع)/);
+  const amount = amtM ? toB(amtM[1]) : null;
+  const method = /آجل|اجل|دين|على الحساب|بعدين/.test(t) ? 'credit' : /تحويل|بنك|حوّل|حول/.test(t) ? 'bank' : 'cash';
+  const party = b.cust.find(c=>t.includes(c) || t.includes(c.split(' ').slice(-1)[0]));
+  if (/^(كم|وش|ايش|شو|هل|ما)|\?|؟/.test(t.trim())) return {q:t};
+  if (/استلمت|حصلت|حصّلت|سدد|سدّد|دفع لي|تحصيل/.test(t)){
+    if (!party) return {ask:'من أي عميل استلمت المبلغ؟ اذكر اسمه، مثل: «استلمت 50 من '+b.cust[0]+'».'};
+    const owed = position(S.biz).recs.find(r=>r.party===party); const a = amount ?? owed?.amt;
+    if (!a) return {ask:'كم المبلغ الذي استلمته؟'}; return {tx:{type:'collection',amount:a,method:method==='credit'?'cash':method,party,desc:`تحصيل من ${party}`}};
+  }
+  if (/صرفت|دفعت|اشتريت|شريت|مصروف|فاتورة/.test(t)){
+    const ek = EXPK.find(([w])=>t.includes(w)); const stock = /بضاعة|مخزون|خام|مواد/.test(t) && !ek;
+    if (!amount && !nums.length) return {ask:'كم المبلغ؟ مثال: «دفعت غاز 6.500 ريال».'};
+    return {tx:{type: stock?'purchase':'expense', cat: stock?'stock':(ek?ek[1]:'other'), amount: amount ?? toB(nums[nums.length-1].v), method: method==='credit'?'cash':method, desc: ek? CAT[ek[1]] : (stock?'مواد وبضاعة':'مصروف آخر')}};
+  }
+  const p = b.prods.find(p=>p.k.some(k=>t.includes(k)));
+  if (/بعت|بعنا|بيع|باع|طلبية|طلب/.test(t) || p){
+    if (!p) return {ask:`أي منتج بعت؟ منتجاتك: ${b.prods.map(x=>x.n).join('، ')}.`};
+    let q = 1; const qn = nums.find(n=>!amtM || n.v!==amtM[1]); if (qn && !qn.unit) q = Math.max(1, Math.round(Number(qn.v))); else { const w = Object.keys(NUMW).find(w=>t.includes(w)); if (w) q = NUMW[w]; }
+    if (method==='credit' && !party) return {ask:`البيع آجل لمن؟ اذكر العميل، مثل: «بعت 2 ${p.n} آجل لـ ${b.cust[0]}».`};
+    return {tx:{type:'sale',product:p.n,qty:q,amount:amount ?? p.p*q,method,party:method==='credit'?party:(party||'')}};
+  }
+  return {ask:'ما فهمت المعاملة. جرّب: «بعت 3 '+b.prods[0].n+' نقداً» أو «دفعت غاز 6.500» أو اسأل «كم ربحي هذا الشهر؟»'};
+}
+function answer(q){
+  const [f,t,pf,pt] = range('month'), p = pnl(S.biz,f,t), pr = pnl(S.biz,pf,pt), pos = position(S.biz);
+  if (/ربح/.test(q)) return `صافي ربحك هذا الشهر حتى اليوم ${omr(p.net)} ر.ع من مبيعات ${omr(p.sales)} ر.ع (هامش ${p.margin}%). الشهر الماضي كاملاً: ${omr(pr.net)} ر.ع.`;
+  if (/مبيع/.test(q)) return `مبيعاتك هذا الشهر ${omr(p.sales)} ر.ع في ${pnl(S.biz,f,t).prods.reduce((s,x)=>s+x.q,0)} وحدة. الشهر الماضي: ${omr(pr.sales)} ر.ع.`;
+  if (/مصروف|مصاريف|صرف/.test(q)) { const top = Object.entries(p.cats).sort((a,b)=>b[1]-a[1])[0]; return `مصروفاتك التشغيلية هذا الشهر ${omr(p.exp)} ر.ع${top?`، أكبرها «${CAT[top[0]]}» ${omr(top[1])} ر.ع`:''}. الشهر الماضي: ${omr(pr.exp)} ر.ع.`; }
+  if (/منتج|أفضل|افضل|أكثر|اكثر/.test(q)) { const top = pnl(S.biz,range('year')[0],ds(TODAY)).prods[0]; return top?`أكثر منتج ربحاً في آخر 12 شهراً: «${top.n}» بربح ${omr(top.rev-top.cost)} ر.ع من ${top.q} وحدة.`:'لا مبيعات بعد.'; }
+  if (/دين|ديون|مستحق|آجل|اجل|يطلبون/.test(q)) return pos.recs.length?`المستحق لك ${omr(pos.receivables)} ر.ع:\n`+pos.recs.map(r=>`• ${r.party}: ${omr(r.amt)} ر.ع (منذ ${dayDiff(r.oldest,ds(TODAY))} يوماً)`).join('\n'):'لا ديون مستحقة لك الآن.';
+  if (/رصيد|كاش|سيولة|نقد|فلوس/.test(q)) return `رصيدك النقدي الآن ${omr(pos.cash)} ر.ع (الصندوق + البنك).`;
+  if (/وضع|كيف/.test(q)) { const r = recommendations(S.biz); return `هذا الشهر: مبيعات ${omr(p.sales)}، صافي ربح ${omr(p.net)} ر.ع، ورصيد ${omr(pos.cash)} ر.ع.\nأهم ما يحتاج انتباهك: ${r[0]?r[0].t:'لا شيء عاجل'}.`; }
+  return 'أقدر أجيب عن: الربح، المبيعات، المصاريف، أفضل منتج، الديون، الرصيد، أو «كيف وضع مشروعي؟».';
+}
+const chat = () => S.chat[S.biz] ||= [{who:'ai', text:`هلا ${B().owner}! اكتب المعاملة مثل ما تقولها، وأنا أعرضها عليك قبل الحفظ. ما أحفظ شيئاً بدون تأكيدك.`}];
+const txLabel = tx => tx.type==='sale' ? [['النوع','بيع'],['المنتج',tx.product],['الكمية',tx.qty],['المبلغ',omr(tx.amount)+' ر.ع'],['الدفع',METHOD[tx.method]],...(tx.party?[['العميل',tx.party]]:[])]
+  : [['النوع',TYPE[tx.type]],...(tx.cat?[['التصنيف',CAT[tx.cat]]]:[]),...(tx.party?[['العميل',tx.party]]:[]),['المبلغ',omr(tx.amount)+' ر.ع'],['الدفع',METHOD[tx.method]]];
+V.assistant = () => `<section class="row between"><div><h1 style="font-size:30px">المساعد الذكي</h1><p class="muted small">محاكاة: محلّل قواعد بسيط في المتصفح يفهم جملاً محددة. المساعد الحقيقي يستخدم نموذج ذكاء اصطناعي ويدعم الصوت.</p></div></section>
+<div class="card" style="margin-top:14px"><div class="chat" id="chat" aria-live="polite">${chat().map((m,i)=>`<div class="msg ${m.who}">${esc(m.text)}${m.tx?`<div class="prev"><dl>${txLabel(m.tx).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${m.state==='pending'?`<div class="row"><button class="btn sm" data-ok="${i}">تأكيد وحفظ</button><button class="btn sec sm" data-no="${i}">إلغاء</button></div>`:`<span class="badge${m.state==='saved'?'':' gold'}">${m.state==='saved'?'تم الحفظ':'أُلغي'}</span>`}</div>`:''}</div>`).join('')}</div>
+<form id="cf" class="row" style="margin-top:12px;flex-wrap:nowrap"><label for="ci" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden">رسالتك</label><input id="ci" autocomplete="off" placeholder="مثال: بعت 3 ${esc(B().prods[0].n)} نقداً"><button class="btn">إرسال</button></form>
+<div class="chips" style="margin-top:10px">${[`بعت 2 ${B().prods[1].n} بالتحويل`,`دفعت توصيل 3 ريال`,`استلمت من ${B().cust[0]}`,'كم ربحي هذا الشهر؟','وش أكثر منتج مربح؟','من يطلبني فلوس؟'].map(s=>`<button class="chip" data-say="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+function say(text){
+  text = text.trim(); if (!text) return; const c = chat(); c.push({who:'me', text});
+  const r = parse(text);
+  if (r.q) c.push({who:'ai', text: answer(r.q)});
+  else if (r.ask) c.push({who:'ai', text: r.ask});
+  else c.push({who:'ai', text:'فهمت التالي — راجعه ثم أكّد:', tx:r.tx, state:'pending'});
+  render(); const ch = $('#chat'); if (ch) ch.scrollTop = ch.scrollHeight; $('#ci')?.focus(); save();
+}
+function addTx(tx, src){ (S.added[S.biz] ||= []).push({...tx, id:'m'+Date.now()+Math.floor(Math.random()*1000), date: tx.date || ds(TODAY), src}); save(); }
+
+/* ---------- new transaction dialog (review before save) ---------- */
+function openNew(preset={}){
+  const d = $('#dlg'), b = B();
+  d.innerHTML = `<form method="dialog" id="nf" class="stack-y" style="padding:22px"><div class="row between"><h2>معاملة جديدة</h2><button class="btn sec sm" value="cancel" formnovalidate>إغلاق</button></div>
+  <div class="grid g2"><div><label for="nt">النوع</label><select id="nt">${Object.entries(TYPE).filter(([k])=>k!=='withdrawal').map(([k,l])=>`<option value="${k}" ${preset.type===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div><label for="nd">التاريخ</label><input id="nd" type="date" value="${ds(TODAY)}" max="${ds(TODAY)}"></div>
+  <div data-for="sale"><label for="np">المنتج</label><select id="np">${b.prods.map(p=>`<option>${p.n}</option>`).join('')}</select></div>
+  <div data-for="sale"><label for="nq">الكمية</label><input id="nq" inputmode="numeric" value="1"></div>
+  <div data-for="expense"><label for="nc">التصنيف</label><select id="nc">${Object.entries(CAT).filter(([k])=>k!=='stock').map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
+  <div data-for="sale collection"><label for="nu">العميل</label><select id="nu"><option value="">—</option>${b.cust.map(c=>`<option ${preset.party===c?'selected':''}>${c}</option>`).join('')}</select></div>
+  <div><label for="na">المبلغ (ر.ع)</label><input id="na" inputmode="decimal" placeholder="يُحسب من السعر إن تُرك فارغاً للبيع" value="${preset.amount?omr(preset.amount):''}"></div>
+  <div><label for="nm">الدفع</label><select id="nm">${Object.entries(METHOD).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
+  <div style="grid-column:1/-1"><label for="nx">ملاحظة</label><input id="nx" maxlength="80"></div></div>
+  <p id="nerr" class="down small" role="alert"></p><div id="nrev"></div>
+  <div class="row"><button class="btn" id="nnext" type="button">مراجعة</button></div></form>`;
+  const sync = () => { const ty = $('#nt').value; d.querySelectorAll('[data-for]').forEach(e=>e.hidden = !e.dataset.for.split(' ').includes(ty)); $('#nrev').innerHTML=''; $('#nnext').textContent='مراجعة'; $('#nnext').dataset.ready=''; };
+  $('#nt').onchange = sync; d.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',()=>{ if($('#nnext').dataset.ready){ $('#nrev').innerHTML=''; $('#nnext').textContent='مراجعة'; $('#nnext').dataset.ready=''; } }));
+  sync();
+  $('#nnext').onclick = () => {
+    const ty = $('#nt').value, p = prod(S.biz, $('#np').value), q = Number($('#nq').value), party = $('#nu').value, method = $('#nm').value, date = $('#nd').value, note = $('#nx').value.trim();
+    let amount = $('#na').value.trim() ? toB($('#na').value) : (ty==='sale' && q>0 ? p.p*q : null); const err = $('#nerr');
+    if (!date || date > ds(TODAY)) return err.textContent = 'التاريخ لا يكون في المستقبل.';
+    if (amount===null || amount<=0) return err.textContent = 'أدخل مبلغاً صحيحاً بثلاث خانات كحد أقصى، مثل 12.500';
+    if (ty==='sale' && !(Number.isInteger(q) && q>0)) return err.textContent = 'الكمية عدد صحيح أكبر من صفر.';
+    if ((ty==='collection' || method==='credit') && !party) return err.textContent = 'اختر العميل للبيع الآجل أو التحصيل.';
+    if (ty!=='sale' && method==='credit') return err.textContent = 'الآجل متاح للبيع فقط في هذه المحاكاة.';
+    err.textContent = '';
+    const tx = ty==='sale' ? {type:ty,product:p.n,qty:q,amount,method,party,date} : ty==='collection' ? {type:ty,amount,method,party,date,desc:`تحصيل من ${party}`}
+      : {type:ty,cat:ty==='purchase'?'stock':$('#nc').value,amount,method,date,desc:note||(ty==='purchase'?'مواد وبضاعة':CAT[$('#nc').value])};
+    if (!$('#nnext').dataset.ready){ $('#nrev').innerHTML = `<div class="prev"><b>راجع قبل الحفظ</b><dl style="margin-top:8px">${txLabel(tx).concat([['التاريخ',date]]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`; $('#nnext').textContent='تأكيد وحفظ'; $('#nnext').dataset.ready='1'; return; }
+    addTx(tx,'manual'); d.close(); render(); toast('تم حفظ المعاملة وتحدّثت الأرقام');
+  };
+  d.showModal();
+}
+
+/* ---------- shell + routing ---------- */
+const VIEWS = ['home','demo','financier','economy',...OWNER_VIEWS];
+const current = () => { const h = location.hash.slice(1); return VIEWS.includes(h) ? h : 'home'; };
+function shell(view, inner){
+  const items = NAV.map(([g,list])=>`<p>${g}</p>${list.map(([k,l,ic])=>`<a href="#${k}" ${view===k?'aria-current="page"':''}>${icon(ic)}<span>${l}</span></a>`).join('')}`).join('');
+  return `<div class="app"><aside class="side" aria-label="القائمة">${brand()}<nav class="nav">${items}</nav>
+  <a class="sbiz" href="#settings">${bizLogo(S.biz,44,12)}<span><b style="display:block;font-size:14px">${esc(B().name)}</b><span style="font-size:12px;opacity:.75">${esc(B().wil)}</span></span></a></aside>
+  <div><div class="bar"><div class="in"><span class="mob-brand" style="display:contents">${''}</span>${bizLogo(S.biz,38,10)}<b style="font-family:Alexandria">${esc(B().name)}</b><span class="badge gold">بيانات تجريبية</span>
+  <span style="margin-inline-start:auto" class="row"><label for="bs" style="position:absolute;width:1px;height:1px;overflow:hidden">تبديل المشروع</label><select id="bs" style="width:auto;min-height:38px">${Object.entries(BIZ).map(([k,b])=>`<option value="${k}" ${k===S.biz?'selected':''}>${b.name}</option>`).join('')}</select><a class="btn sec sm" href="#demo">خروج</a></span></div>
+  <nav class="mnav" aria-label="الصفحات">${NAV.flatMap(g=>g[1]).map(([k,l])=>`<a href="#${k}" ${view===k?'aria-current="page"':''}>${l}</a>`).join('')}</nav></div>
+  <main class="view">${inner}</main></div></div>`;
+}
+let ro = null;
+function render(){
+  const view = current(); const html = V[view]();
+  $('#root').innerHTML = OWNER_VIEWS.includes(view) ? shell(view, html) : html;
+  document.title = 'منصة دفتر';
+  if (view==='cashflow'){ ro?.disconnect(); ro = new ResizeObserver(drawCash); ro.observe($('#cash')); }
+  if (view==='pricing'){ const sel = $('#pp'); sel.onchange = () => { $('#pm').value = omr(B().prods[Number(sel.value)].c); priceCalc(); }; $('#pf').addEventListener('input', priceCalc); priceCalc(); }
+  if (view==='transactions'){ const q = $('#q'); q.oninput = () => { S.q = q.value; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos,pos); }; }
+  if (view==='assistant'){ const ch = $('#chat'); ch.scrollTop = ch.scrollHeight; $('#cf').onsubmit = e => { e.preventDefault(); const v = $('#ci').value; $('#ci').value=''; say(v); }; }
+  if (view==='settings'){ $('#up').onclick = () => $('#logo').click(); $('#logo').onchange = e => uploadLogo(e.target.files[0]); if ($('#rm')) $('#rm').onclick = () => { delete LOGOS[S.biz]; render(); toast('أُعيد الشعار الأصلي'); };
+    $('#reset').onclick = e => { const b = e.currentTarget; if (b.dataset.sure){ S.added[S.biz] = []; S.chat[S.biz] = undefined; save(); render(); toast('أُعيدت بيانات العرض'); } else { b.dataset.sure='1'; b.textContent='اضغط مرة ثانية للتأكيد'; } }; }
+  if (view==='reports') $('#copyrep').onclick = async () => { const [f,t] = range(S.period), p = pnl(S.biz,f,t); try { await navigator.clipboard.writeText(`${B().name} — ${f} إلى ${t}\nالمبيعات: ${omr(p.sales)} ر.ع\nمجمل الربح: ${omr(p.gross)} ر.ع\nالمصروفات: ${omr(p.exp)} ر.ع\nصافي الربح: ${omr(p.net)} ر.ع (${p.margin}%)\n(بيانات اصطناعية — محاكاة دفتر)`); toast('نُسخ الملخص'); } catch { toast('تعذّر النسخ في هذا المتصفح'); } };
+  const bs = $('#bs'); if (bs) bs.onchange = () => { S.biz = bs.value; save(); render(); };
+}
+function uploadLogo(file){
+  if (!file) return; if (!['image/png','image/jpeg','image/webp'].includes(file.type)) return toast('اختر صورة PNG أو JPEG أو WebP');
+  if (file.size > 2*1024*1024) return toast('حجم الصورة أكبر من 2 ميغابايت');
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { const s = Math.min(1, 512/Math.max(img.width,img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); LOGOS[S.biz] = c.toDataURL('image/webp',0.9); URL.revokeObjectURL(url); render(); toast('تم حفظ الشعار (في هذه الصفحة فقط)'); };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('الملف ليس صورة صالحة'); };
+  img.src = url;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-enter]'); if (!t) return;
+  if (t.dataset.enter){ S.biz = t.dataset.enter; save(); location.hash = 'dashboard'; return; }
+  if (t.dataset.period){ S.period = t.dataset.period; save(); render(); return; }
+  if (t.dataset.txf){ S.txf = t.dataset.txf; render(); return; }
+  if ('new' in t.dataset){ openNew(); return; }
+  if (t.dataset.collect){ const r = position(S.biz).recs.find(x=>x.party===t.dataset.collect); openNew({type:'collection', party:t.dataset.collect, amount:r?.amt}); return; }
+  if (t.dataset.say){ say(t.dataset.say); return; }
+  if (t.dataset.ok){ const m = chat()[Number(t.dataset.ok)]; if (m && m.state==='pending'){ addTx(m.tx,'assistant'); m.state='saved'; chat().push({who:'ai', text:`تم الحفظ. صافي ربحك هذا الشهر صار ${omr(pnl(S.biz,range('month')[0],ds(TODAY)).net)} ر.ع.`}); render(); save(); } return; }
+  if (t.dataset.no){ const m = chat()[Number(t.dataset.no)]; if (m){ m.state='cancelled'; chat().push({who:'ai', text:'تمام، ألغيتها ولم يُحفظ شيء.'}); render(); save(); } return; }
+  if (t.dataset.del){ if (t.dataset.sure){ S.added[S.biz] = S.added[S.biz].filter(x=>x.id!==t.dataset.del); save(); render(); toast('حُذفت المعاملة'); } else { t.dataset.sure='1'; t.textContent='تأكيد الحذف'; } return; }
+});
+addEventListener('hashchange', () => { render(); scrollTo(0,0); });
+addEventListener('claude:export', e => e.detail.setRows?.('#root table', all().slice(-200).reverse().map(t=>({'التاريخ':t.date,'النوع':TYPE[t.type],'الوصف':t.product?`${t.product} × ${t.qty}`:(t.desc||''),'الدفع':METHOD[t.method],'المبلغ (ر.ع)':omr(t.amount)}))));
+function save(){ window.claude?.hot?.snapshot?.(() => ({biz:S.biz, added:S.added, period:S.period, chat:S.chat})); }
+function start(d){ if (d && d.added) S = {...S, ...d}; render(); }
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
